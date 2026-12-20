@@ -3,6 +3,7 @@ package app.lawnchair.theme.color
 import android.graphics.Color
 import androidx.compose.ui.res.stringResource
 import app.lawnchair.ui.preferences.components.colorpreference.ColorPreferenceEntry
+import app.lawnchair.ui.preferences.components.colorpreference.namedColorLabel
 import app.lawnchair.ui.theme.getSystemAccent
 import app.lawnchair.wallpaper.WallpaperManagerCompat
 import com.android.launcher3.R
@@ -47,7 +48,8 @@ sealed class ColorOption {
 
         override val colorPreferenceEntry = ColorPreferenceEntry<ColorOption>(
             this,
-            { stringResource(id = R.string.custom) },
+            // A colour from the named palette shows its name; anything else is just "Custom".
+            { namedColorLabel(color) ?: stringResource(id = R.string.custom) },
             { color },
         )
 

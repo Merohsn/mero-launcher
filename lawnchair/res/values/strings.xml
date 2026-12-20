@@ -1122,4 +1122,21 @@
     <string name="settings_search_label">Search settings</string>
     <string name="settings_search_hint">Search settings</string>
     <string name="settings_search_no_results">No setting matches that</string>
+    <!-- Mero Launcher: named background colours -->
+    <string name="mero_color_midnight">Midnight</string>
+    <string name="mero_color_graphite">Graphite</string>
+    <string name="mero_color_deep_forest">Deep forest</string>
+    <string name="mero_color_deep_sea">Deep sea</string>
+    <string name="mero_color_plum">Plum</string>
+    <string name="mero_color_espresso">Espresso</string>
+    <string name="mero_color_slate">Slate</string>
+    <string name="mero_color_ocean">Ocean</string>
+    <string name="mero_color_moss">Moss</string>
+    <string name="mero_color_wine">Wine</string>
+    <string name="mero_color_cloud">Cloud</string>
+    <string name="mero_color_linen">Linen</string>
+    <string name="mero_color_mint">Mint</string>
+    <string name="mero_color_sky">Sky</string>
+    <string name="mero_color_blush">Blush</string>
+    <string name="mero_color_sand">Sand</string>
 </resources>

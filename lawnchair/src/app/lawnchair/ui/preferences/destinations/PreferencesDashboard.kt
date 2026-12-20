@@ -121,13 +121,13 @@ fun PreferencesDashboard(
         actions = { PreferencesOverflowMenu(currentRoute = currentRoute, onNavigate = onNavigate) },
     ) {
         PreferenceGroup {
-            PreferenceGroupItem(cutTop = false, cutBottom = false) {
-                ClickablePreference(
-                    label = stringResource(R.string.settings_search_label),
-                    onClick = { onNavigate(SettingsSearch) },
-                )
-            }
+            PreferenceCategory(
+                label = stringResource(R.string.settings_search_label),
+                iconResource = R.drawable.ic_search,
+                onNavigate = { onNavigate(SettingsSearch) },
+            )
         }
+        Spacer(modifier = Modifier.height(8.dp))
 
         AnnouncementPreference()
 

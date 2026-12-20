@@ -40,7 +40,7 @@ import kotlin.math.roundToInt
 class MeroAlphabetRail @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
-) : View(context, attrs), RecyclerView.OnScrollListener {
+) : View(context, attrs) {
 
     private val density = resources.displayMetrics.density
 
@@ -97,9 +97,9 @@ class MeroAlphabetRail @JvmOverloads constructor(
         if (this.recyclerView === recyclerView) {
             return
         }
-        this.recyclerView?.removeOnScrollListener(this)
+        this.recyclerView?.removeOnScrollListener(scrollListener)
         this.recyclerView = recyclerView
-        recyclerView?.addOnScrollListener(this)
+        recyclerView?.addOnScrollListener(scrollListener)
     }
 
     fun setSections(names: List<String>, positions: List<Int>) {
@@ -114,19 +114,21 @@ class MeroAlphabetRail @JvmOverloads constructor(
         invalidate()
     }
 
-    override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-        updateScrollFraction(recyclerView)
-        if (heldIndex < 0) {
-            // A normal scroll shows the pill and nothing else.
-            pillVisible = true
-            invalidate()
+    private val scrollListener = object : RecyclerView.OnScrollListener() {
+        override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+            updateScrollFraction(recyclerView)
+            if (heldIndex < 0) {
+                // A normal scroll shows the pill and nothing else.
+                pillVisible = true
+                invalidate()
+            }
         }
-    }
 
-    override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-        if (newState == RecyclerView.SCROLL_STATE_IDLE && heldIndex < 0) {
-            pillVisible = false
-            invalidate()
+        override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+            if (newState == RecyclerView.SCROLL_STATE_IDLE && heldIndex < 0) {
+                pillVisible = false
+                invalidate()
+            }
         }
     }
 

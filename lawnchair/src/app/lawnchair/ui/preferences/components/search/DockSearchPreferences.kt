@@ -77,9 +77,11 @@ fun DockSearchPreference(
         LawnQsbLayout.getVoiceIntent(hotseatQsbProviderAdapter, context) != null
     }
     val lensAvailable = remember(hotseatQsbProviderAdapter) {
-        hotseatQsbProviderAdapter == Google || hotseatQsbProviderAdapter == PixelSearch
-            ? LawnQsbLayout.getLensIntent(context) != null
-            : false
+        if (hotseatQsbProviderAdapter == Google || hotseatQsbProviderAdapter == PixelSearch) {
+            LawnQsbLayout.getLensIntent(context) != null
+        } else {
+            false
+        }
     }
     val geminiAvailable = remember { QsbButtons.geminiIntent(context) != null }
 

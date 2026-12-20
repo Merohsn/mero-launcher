@@ -52,9 +52,23 @@ class FeedBridge(private val context: Context) {
         return when {
             customBridge != null -> customBridge
             !shouldUseFeed && !feedProvider -> null
-            else -> bridgePackages.firstOrNull { it.isAvailable() }
+            // Mero Launcher: an installed third-party feed provider wins over Google, so the
+            // panel does not try the Google overlay first and fail.
+            else -> availableThirdPartyProviders().firstOrNull()
+                ?.let { CustomBridgeInfo(it) }
+                ?: bridgePackages.firstOrNull { it.isAvailable() }
         }
     }
+
+    /** Mero Launcher: installed providers other than Google's own launcher and quick search. */
+    fun availableThirdPartyProviders(): List<String> =
+        getAvailableProviders(context)
+            .map { it.packageName }
+            .filter {
+                it != "com.google.android.googlequicksearchbox" &&
+                    it != "com.google.android.apps.nexuslauncher"
+            }
+            .toList()
 
     private fun customBridgeOrNull(customPackage: String = prefs.feedProvider.get()): CustomBridgeInfo? {
         return if (customPackage.isNotBlank()) {
@@ -68,7 +82,9 @@ class FeedBridge(private val context: Context) {
     private fun customBridgeAvailable() = customBridgeOrNull()?.isAvailable() == true
 
     fun isInstalled(): Boolean {
-        return customBridgeAvailable() || !shouldUseFeed || bridgePackages.any { it.isAvailable() }
+        return customBridgeAvailable() || !shouldUseFeed ||
+            availableThirdPartyProviders().isNotEmpty() ||
+            bridgePackages.any { it.isAvailable() }
     }
 
     fun resolveSmartspace(): String {
@@ -179,7 +195,7 @@ class FeedBridge(private val context: Context) {
             .filter { getInstance(context).CustomBridgeInfo(it.packageName).isSigned() }
 
         @JvmStatic
-        fun useBridge(context: Context) = getInstance(context).let { it.shouldUseFeed || it.customBridgeAvailable() }
+        fun useBridge(context: Context) = getInstance(context).isInstalled()
     }
 
     init {

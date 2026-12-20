@@ -54,4 +54,6 @@
     <string name="qsb_button_mic_unavailable">غير متاح مع مزوّد البحث المختار</string>
     <string name="qsb_button_lens_unavailable">عدسة جوجل غير مثبّتة</string>
     <string name="qsb_button_gemini_unavailable">جيميني غير مثبّت ولا يوجد مساعد افتراضي</string>
+    <string name="notification_dots_auto_title">اللون من أيقونة التطبيق</string>
+    <string name="notification_dots_auto_description">لم يتم اختيار لون، لذلك تأخذ كل نقطة لونًا من أيقونة تطبيقها وتبقى ظاهرة على خلفية الدرج. اختر لونًا من الأعلى لاستخدام لون واحد لكل التطبيقات.</string>
 </resources>

@@ -16,6 +16,7 @@
 
 package app.lawnchair.ui.preferences.destinations
 
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -45,6 +46,7 @@ import app.lawnchair.ui.preferences.components.controls.WarningPreference
 import app.lawnchair.ui.preferences.components.layout.ExpandAndShrink
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
+import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import app.lawnchair.ui.preferences.components.notificationDotsEnabled
 import app.lawnchair.ui.preferences.components.notificationServiceEnabled
 import app.lawnchair.ui.preferences.data.liveinfo.liveInformationManager
@@ -184,6 +186,16 @@ fun GeneralPreferences(modifier: Modifier = Modifier) {
             val canDisplayNotificationDot = notificationEnabled && serviceEnabled
             ExpandAndShrink(visible = canDisplayNotificationDot) {
                 ColorPreference(preference = prefs2.notificationDotColor)
+            }
+            ExpandAndShrink(visible = canDisplayNotificationDot && dotColor is ColorOption.Default) {
+                PreferenceTemplate(
+                    title = {
+                        Text(text = stringResource(id = R.string.notification_dots_auto_title))
+                    },
+                    description = {
+                        Text(text = stringResource(id = R.string.notification_dots_auto_description))
+                    },
+                )
             }
             ExpandAndShrink(visible = canDisplayNotificationDot) {
                 SwitchPreference(

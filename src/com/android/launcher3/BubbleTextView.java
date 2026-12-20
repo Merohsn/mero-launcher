@@ -117,6 +117,7 @@ import app.lawnchair.gestures.IconGestureListener;
 import app.lawnchair.preferences.PreferenceManager;
 import app.lawnchair.preferences2.PreferenceManager2;
 import app.lawnchair.util.LawnchairUtilsKt;
+import app.lawnchair.util.NotificationDotColors;
 import app.lawnchair.animation.PhysicsAnimator;
 
 /**
@@ -576,7 +577,13 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
                 ? info.newIcon(getContext(), flags, shouldUseTheme())
                 : info.newIcon(getContext(), flags);
         mDotParams.appColor = iconDrawable.getIconColor();
-        mDotParams.dotColor = Themes.getAttrColor(getContext(), R.attr.notificationDotColor);
+        // The dot colour can follow the app's own icon instead of one fixed colour. When the
+        // setting holds a fixed colour this returns that colour unchanged.
+        mDotParams.dotColor = NotificationDotColors.INSTANCE.resolve(
+                getContext(),
+                info.getTargetPackage(),
+                iconDrawable,
+                Themes.getAttrColor(getContext(), R.attr.notificationDotColor));
         if (isPrivateSpaceIcon) {
             iconDrawable.setAnimationEnabled(false);
         }

@@ -207,6 +207,14 @@ public class FloatingHeaderView extends LinearLayout implements
         updateExpectedHeight();
 
         if (mMaxTranslation != oldMaxHeight || mFloatingRowsCollapsed) {
+            // Mero Launcher: the rows changed height, so the offset the header was snapped to no
+            // longer belongs to it. A row that kept the old offset was drawn either under the
+            // search bar or a whole row below it, with the app list padded for the other height.
+            // Resetting the two together is what keeps the distance fixed.
+            mTranslationY = 0;
+            mSnappedScrolledY = -mMaxTranslation;
+            mHeaderCollapsed = false;
+            applyVerticalMove();
             ActivityAllAppsContainerView parent = (ActivityAllAppsContainerView) getParent();
             if (parent != null) {
                 parent.setupHeader();

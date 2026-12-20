@@ -216,10 +216,12 @@ private const val POPUP_FILL_ON_LIGHT = 0xFF1C1C1E.toInt()
 
 /** Colours the alphabet rail, its thumb pill and the letter circle are drawn with. */
 data class AlphabetRailColors(
-    /** Held letter and letter circle fill. */
+    /** Held letter on the rail. */
     val accent: Int,
-    /** Letter inside the circle. */
-    val onAccent: Int,
+    /** Fill of the held letter circle: the accent's light tint, not the solid accent. */
+    val circleFill: Int,
+    /** Letter inside the circle: a dark shade of the accent. */
+    val circleLetter: Int,
     /** Every letter that is not held. */
     val muted: Int,
     /** Base colour of the thumb pill, drawn at 40% while the list scrolls. */
@@ -240,23 +242,38 @@ fun alphabetRailColors(context: Context): AlphabetRailColors {
     val label = allAppsTextColor(context)
     val accentReads = ColorUtils.calculateContrast(accent, background) >= MIN_ACCENT_CONTRAST
     val accentColor = if (accentReads) accent else label
-    val onAccent = if (ColorUtils.calculateContrast(Color.WHITE, accentColor)
-        >= ColorUtils.calculateContrast(Color.BLACK, accentColor)
-    ) {
-        Color.WHITE
-    } else {
-        Color.BLACK
+
+    // The circle is the accent's light tint with a dark accent letter, so it reads as a tint
+    // rather than a block of colour. If the tint would disappear into the drawer background it
+    // is deepened until it separates again.
+    var circleFill = ColorUtils.blendARGB(accent, Color.WHITE, CIRCLE_TINT)
+    if (ColorUtils.calculateContrast(circleFill, background) < MIN_TINT_CONTRAST) {
+        circleFill = ColorUtils.blendARGB(accent, Color.WHITE, CIRCLE_TINT * 0.6f)
     }
+    var circleLetter = ColorUtils.blendARGB(accent, Color.BLACK, CIRCLE_LETTER_DARKEN)
+    if (ColorUtils.calculateContrast(circleLetter, circleFill) < MIN_LABEL_CONTRAST) {
+        circleLetter = if (ColorUtils.calculateContrast(Color.BLACK, circleFill)
+            >= ColorUtils.calculateContrast(Color.WHITE, circleFill)
+        ) {
+            Color.BLACK
+        } else {
+            Color.WHITE
+        }
+    }
+
     val mutedBase = Themes.getAttrColor(context, android.R.attr.textColorSecondary)
     val muted = if (ColorUtils.calculateContrast(mutedBase, background) >= MIN_ACCENT_CONTRAST) {
         mutedBase
     } else {
         ColorUtils.setAlphaComponent(label, 180)
     }
-    return AlphabetRailColors(accentColor, onAccent, muted, accentColor)
+    return AlphabetRailColors(accentColor, circleFill, circleLetter, muted, accentColor)
 }
 
 private const val MIN_ACCENT_CONTRAST = 3.0
+private const val MIN_TINT_CONTRAST = 1.35
+private const val CIRCLE_TINT = 0.72f
+private const val CIRCLE_LETTER_DARKEN = 0.78f
 
 @Suppress("UNCHECKED_CAST")
 fun <T> JSONArray.toArrayList(): ArrayList<T> {

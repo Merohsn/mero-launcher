@@ -279,10 +279,10 @@ class MeroAlphabetRail @JvmOverloads constructor(
             step -= 1f
         }
 
-        circlePaint.color = colors.accent
+        circlePaint.color = colors.circleFill
         canvas.drawCircle(cx, cy, circleRadius, circlePaint)
 
-        circleLetterPaint.color = colors.onAccent
+        circleLetterPaint.color = colors.circleLetter
         val metrics = circleLetterPaint.fontMetrics
         canvas.drawText(letter, cx, cy - (metrics.ascent + metrics.descent) / 2f, circleLetterPaint)
     }

@@ -70,6 +70,8 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
     public static final int VIEW_TYPE_PRIVATE_SPACE_HEADER = 1 << 6;
     public static final int VIEW_TYPE_PRIVATE_SPACE_SYS_APPS_DIVIDER = 1 << 7;
     public static final int VIEW_TYPE_BOTTOM_VIEW_TO_SCROLL_TO = 1 << 8;
+    // Mero Launcher: alphabetical section header in the app drawer
+    public static final int VIEW_TYPE_SECTION_HEADER = 1 << 11;
     public static final int NEXT_ID = 9;
 
     // LC-Feature: Folder support in All Apps, can be any ID
@@ -115,8 +117,17 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
         public AppInfo itemInfo = null;
         // Private App Decorator
         public SectionDecorationInfo decorationInfo = null;
+        // Mero Launcher: label shown by a section header item
+        public CharSequence sectionName = null;
+
         public AdapterItem(int viewType) {
             this.viewType = viewType;
+        }
+
+        public static AdapterItem asSectionHeader(CharSequence sectionName) {
+            AdapterItem item = new AdapterItem(VIEW_TYPE_SECTION_HEADER);
+            item.sectionName = sectionName;
+            return item;
         }
 
         // LC-Feature: Folder support in All Apps
@@ -259,6 +270,9 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
             case VIEW_TYPE_PRIVATE_SPACE_HEADER:
                 return new ViewHolder(mLayoutInflater.inflate(
                         R.layout.private_space_header, parent, false));
+            case VIEW_TYPE_SECTION_HEADER:
+                return new ViewHolder(mLayoutInflater.inflate(
+                        R.layout.all_apps_section_header, parent, false));
             case VIEW_TYPE_BOTTOM_VIEW_TO_SCROLL_TO:
                 return new ViewHolder(new View(mActivityContext));
             case VIEW_TYPE_FOLDER:
@@ -351,6 +365,11 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                         mApps.getPrivateProfileManager().getCurrentState() == STATE_DISABLED ? null
                                 : new SectionDecorationInfo(mActivityContext, ROUND_NOTHING);
                 break;
+            case VIEW_TYPE_SECTION_HEADER: {
+                ((TextView) holder.itemView).setText(
+                        mApps.getAdapterItems().get(position).sectionName);
+                break;
+            }
             case VIEW_TYPE_BOTTOM_VIEW_TO_SCROLL_TO:
             case VIEW_TYPE_ALL_APPS_DIVIDER:
             case VIEW_TYPE_WORK_DISABLED_CARD:

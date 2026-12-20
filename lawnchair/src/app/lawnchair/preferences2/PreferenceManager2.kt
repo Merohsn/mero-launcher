@@ -551,6 +551,12 @@ class PreferenceManager2 @Inject constructor(
         onSet = { reloadHelper.reloadGrid() },
     )
 
+    val drawerSections = preference(
+        key = booleanPreferencesKey(name = "drawer_sections"),
+        defaultValue = context.resources.getBoolean(R.bool.config_default_drawer_sections),
+        onSet = { reloadHelper.reloadGrid() },
+    )
+
     val homeIconLabelSizeFactor = preference(
         key = floatPreferencesKey(name = "home_icon_label_size_factor"),
         defaultValue = resourceProvider.getFloat(R.dimen.config_default_home_icon_label_size_factor),

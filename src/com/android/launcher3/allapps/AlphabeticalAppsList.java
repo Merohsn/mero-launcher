@@ -21,6 +21,7 @@ import static android.multiuser.Flags.enableMovingContentIntoPrivateSpace;
 
 import static com.android.launcher3.Utilities.ATLEAST_BAKLAVA;
 import static com.android.launcher3.allapps.BaseAllAppsAdapter.VIEW_TYPE_BOTTOM_VIEW_TO_SCROLL_TO;
+import static com.android.launcher3.allapps.BaseAllAppsAdapter.VIEW_TYPE_SECTION_HEADER;
 import static com.android.launcher3.allapps.BaseAllAppsAdapter.VIEW_TYPE_MASK_PRIVATE_SPACE_HEADER;
 import static com.android.launcher3.allapps.SectionDecorationInfo.ROUND_BOTTOM_LEFT;
 import static com.android.launcher3.allapps.SectionDecorationInfo.ROUND_BOTTOM_RIGHT;
@@ -45,6 +46,8 @@ import com.android.launcher3.allapps.BaseAllAppsAdapter.AdapterItem;
 import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.util.LabelComparator;
+import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
+import app.lawnchair.preferences2.PreferenceManager2;
 import com.android.launcher3.views.ActivityContext;
 
 import java.io.PrintWriter;
@@ -489,8 +492,17 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
                     allMatch(mPrivateProviderManager.getItemInfoMatcher());
         }
         Log.d(TAG, "Adding apps with sections. HasPrivateApps: " + hasPrivateApps);
+        // Mero Launcher: draw a letter header at the start of each alphabetical section
+        boolean showSectionHeaders = PreferenceCacheExtensionsKt.firstCached(
+                PreferenceManager2.getInstance(mActivityContext).getDrawerSections());
         for (int i = 0; i < appList.size(); i++) {
             AppInfo info = appList.get(i);
+            String sectionName = info.sectionName;
+            boolean isNewSection = !sectionName.equals(lastSectionName);
+            if (isNewSection && showSectionHeaders) {
+                mAdapterItems.add(AdapterItem.asSectionHeader(sectionName));
+                position++;
+            }
             // Apply decorator to private apps.
             if (hasPrivateApps) {
                 mAdapterItems.add(AdapterItem.asAppWithDecorationInfo(info,
@@ -500,9 +512,8 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
                 mAdapterItems.add(AdapterItem.asApp(info));
             }
 
-            String sectionName = info.sectionName;
             // Create a new section if the section names do not match
-            if (!sectionName.equals(lastSectionName)) {
+            if (isNewSection) {
                 Log.d(TAG, "addAppsWithSections: adding sectionName: " + sectionName
                     + " with appInfoTitle: " + info.title);
                 lastSectionName = sectionName;

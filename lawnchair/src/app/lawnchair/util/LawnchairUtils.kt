@@ -24,6 +24,7 @@ import android.app.PendingIntent.FLAG_IMMUTABLE
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.content.pm.PackageInfo.REQUESTED_PERMISSION_GRANTED
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
@@ -159,13 +160,41 @@ fun supportsRoundedCornersOnWindows(context: Context): Boolean {
 }
 
 fun overrideAllAppsTextColor(textView: TextView) {
-    val context = textView.context
-    val luminance = getAllAppsBaseColor(context, ColorTokens.AllAppsScrimColor.resolveColor(context)).luminance
+    textView.setTextColor(allAppsTextColor(textView.context))
+}
+
+/**
+ * Label colour that stays readable on whatever the drawer background is set to.
+ *
+ * The theme's own text colour is used when it contrasts with the chosen background, and the
+ * theme's alternate colour when that one contrasts better. When neither does, the label falls
+ * back to plain white or black so a custom background can never leave it unreadable.
+ */
+fun allAppsTextColor(context: Context): Int {
+    val baseColor = getAllAppsBaseColor(context, ColorTokens.AllAppsScrimColor.resolveColor(context))
+    // Contrast is measured against the tint itself: it is the colour the labels actually sit on.
+    val background = ColorUtils.setAlphaComponent(baseColor, 0xFF)
+    val themed = Themes.getAttrColor(context, android.R.attr.textColorPrimary)
+    val alternate = Themes.getAttrColor(context, R.attr.allAppsAlternateTextColor)
     val opacity = PreferenceManager.getInstance(context).drawerOpacity.get()
-    if (luminance > 0.5f || opacity <= 0.3f) {
-        textView.setTextColor(Themes.getAttrColor(context, R.attr.allAppsAlternateTextColor))
+    if (opacity <= 0.3f) {
+        // A nearly transparent drawer shows mostly wallpaper, so the theme's contrast colour wins.
+        return alternate
+    }
+    val themedContrast = ColorUtils.calculateContrast(themed, background)
+    val alternateContrast = ColorUtils.calculateContrast(alternate, background)
+    val best = if (alternateContrast > themedContrast) alternate else themed
+    val bestContrast = maxOf(themedContrast, alternateContrast)
+    return if (bestContrast >= MIN_LABEL_CONTRAST) {
+        best
+    } else if (ColorUtils.calculateLuminance(background) > 0.5) {
+        Color.BLACK
+    } else {
+        Color.WHITE
     }
 }
+
+private const val MIN_LABEL_CONTRAST = 4.5
 
 @Suppress("UNCHECKED_CAST")
 fun <T> JSONArray.toArrayList(): ArrayList<T> {

@@ -214,6 +214,50 @@ private fun drawerBackgroundLuminance(context: Context): Double = ColorUtils.cal
 private const val POPUP_FILL_ON_DARK = 0xFFFFFFFF.toInt()
 private const val POPUP_FILL_ON_LIGHT = 0xFF1C1C1E.toInt()
 
+/** Colours the alphabet rail, its thumb pill and the letter circle are drawn with. */
+data class AlphabetRailColors(
+    /** Held letter and letter circle fill. */
+    val accent: Int,
+    /** Letter inside the circle. */
+    val onAccent: Int,
+    /** Every letter that is not held. */
+    val muted: Int,
+    /** Base colour of the thumb pill, drawn at 40% while the list scrolls. */
+    val pill: Int,
+)
+
+/**
+ * Colours for the alphabet rail. The drawer background can be any colour, so the accent is only
+ * used where it still reads against that background; otherwise the contrast-aware label colour
+ * stands in for it.
+ */
+fun alphabetRailColors(context: Context): AlphabetRailColors {
+    val background = ColorUtils.setAlphaComponent(
+        getAllAppsBaseColor(context, ColorTokens.AllAppsScrimColor.resolveColor(context)),
+        0xFF,
+    )
+    val accent = Themes.getColorAccent(context)
+    val label = allAppsTextColor(context)
+    val accentReads = ColorUtils.calculateContrast(accent, background) >= MIN_ACCENT_CONTRAST
+    val accentColor = if (accentReads) accent else label
+    val onAccent = if (ColorUtils.calculateContrast(Color.WHITE, accentColor)
+        >= ColorUtils.calculateContrast(Color.BLACK, accentColor)
+    ) {
+        Color.WHITE
+    } else {
+        Color.BLACK
+    }
+    val mutedBase = Themes.getAttrColor(context, android.R.attr.textColorSecondary)
+    val muted = if (ColorUtils.calculateContrast(mutedBase, background) >= MIN_ACCENT_CONTRAST) {
+        mutedBase
+    } else {
+        ColorUtils.setAlphaComponent(label, 180)
+    }
+    return AlphabetRailColors(accentColor, onAccent, muted, accentColor)
+}
+
+private const val MIN_ACCENT_CONTRAST = 3.0
+
 @Suppress("UNCHECKED_CAST")
 fun <T> JSONArray.toArrayList(): ArrayList<T> {
     val arrayList = ArrayList<T>()

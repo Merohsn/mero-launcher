@@ -53,7 +53,6 @@ import com.android.launcher3.Flags;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import app.lawnchair.util.LawnchairUtilsKt;
-import com.android.launcher3.allapps.LetterListTextView;
 import com.android.launcher3.util.Themes;
 
 import java.util.Collections;
@@ -290,6 +289,10 @@ public class RecyclerViewFastScroller extends View {
      * it is already showing).
      */
     public boolean handleTouchEvent(MotionEvent ev, Point offset) {
+        if (shouldUseLetterFastScroller()) {
+            // Mero Launcher: the alphabet rail handles its own touches.
+            return false;
+        }
         int x = (int) ev.getX() - offset.x;
         int y = (int) ev.getY() - offset.y;
 
@@ -380,21 +383,6 @@ public class RecyclerViewFastScroller extends View {
         animatePopupVisibility(!TextUtils.isEmpty(sectionName));
         mLastTouchY = boundedY;
         setThumbOffsetY((int) mLastTouchY);
-        updateFastScrollerLetterList(y);
-    }
-
-    private void updateFastScrollerLetterList(int y) {
-        if (!shouldUseLetterFastScroller()) {
-            return;
-        }
-        ConstraintLayout mLetterList = mRv.getLetterList();
-        if (mLetterList == null) {
-            return;
-        }
-        for (int i = 0; i < mLetterList.getChildCount(); i++) {
-            LetterListTextView currentLetter = (LetterListTextView) mLetterList.getChildAt(i);
-            currentLetter.animateBasedOnYPosition(y + mTouchOffsetY);
-        }
     }
 
     /** End any active fast scrolling touch handling, if applicable. */
@@ -413,6 +401,12 @@ public class RecyclerViewFastScroller extends View {
     @Override
     public void onDraw(Canvas canvas) {
         if (mThumbOffsetY < 0 || mRv == null) {
+            return;
+        }
+        if (shouldUseLetterFastScroller()) {
+            // Mero Launcher: the alphabet rail draws the thumb pill itself.
+            SYSTEM_GESTURE_EXCLUSION_RECT.get(0).set(0, 0, getWidth(), getHeight());
+            setSystemGestureExclusionRects(SYSTEM_GESTURE_EXCLUSION_RECT);
             return;
         }
         int saveCount = canvas.save();
@@ -519,33 +513,6 @@ public class RecyclerViewFastScroller extends View {
 
     public void setFastScrollerLocation(@NonNull FastScrollerLocation location) {
         mFastScrollerLocation = location;
-    }
-
-    private final Runnable mHideScrollLetter = () -> {
-        if (mPopupView != null && !mIsDragging) {
-            mPopupVisible = false;
-            mPopupView.animate().cancel();
-            mPopupView.animate().alpha(0f).setDuration(150).start();
-        }
-    };
-
-    /**
-     * Mero Launcher: show the letter of the section at the top of the list while the drawer is
-     * scrolled by finger, not only while the scrollbar thumb is dragged.
-     */
-    public void showScrollLetter(CharSequence sectionName) {
-        if (mPopupView == null || TextUtils.isEmpty(sectionName)) {
-            return;
-        }
-        if (mPopupView.getAlpha() == 0f) {
-            applyPopupColors();
-        }
-        mPopupView.setText(sectionName);
-        updatePopupY(Math.max(mThumbOffsetY, 0));
-        mPopupView.animate().cancel();
-        mPopupView.setAlpha(1f);
-        removeCallbacks(mHideScrollLetter);
-        postDelayed(mHideScrollLetter, 900);
     }
 
     private void animatePopupVisibility(boolean visible) {

@@ -745,12 +745,12 @@ public class DeviceProfile {
 
         // Load dot color
         ColorOption dotColorOption = PreferenceCacheExtensionsKt.firstCached(preferenceManager2.getNotificationDotColor());
-        int dotColor = dotColorOption.getColorPreferenceEntry().getLightColor().invoke(context);
+        int dotColor = resolveDotColor(dotColorOption, context);
 
         // Load counter color
         ColorOption counterColorOption = PreferenceCacheExtensionsKt
                 .firstCached(preferenceManager2.getNotificationDotTextColor());
-        int countColor = counterColorOption.getColorPreferenceEntry().getLightColor().invoke(context);
+        int countColor = resolveDotColor(counterColorOption, context);
 
         // This is done last, after iconSizePx is calculated above.
         mDotRendererWorkSpace = createDotRenderer(themeManager, iconSizePx, dotRendererCache, showNotificationCount, typeface, dotColor, countColor);
@@ -804,6 +804,19 @@ public class DeviceProfile {
             cache.put(size, renderer);
         }
         return renderer;
+    }
+
+    /**
+     * Resolves a notification dot colour, falling back to the palette blue when the device will
+     * not hand over the colour the option asks for (wallpaper colours, theme accent).
+     */
+    private static int resolveDotColor(ColorOption option, Context context) {
+        try {
+            return option.getColorPreferenceEntry().getLightColor().invoke(context);
+        } catch (RuntimeException e) {
+            return ColorOption.Companion.getLawnchairBlue()
+                    .getColorPreferenceEntry().getLightColor().invoke(context);
+        }
     }
 
     // Lawnchair

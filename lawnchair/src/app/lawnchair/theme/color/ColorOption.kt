@@ -20,8 +20,8 @@ sealed class ColorOption {
         override val colorPreferenceEntry = ColorPreferenceEntry<ColorOption>(
             this,
             { stringResource(id = R.string.system) },
-            { context -> context.getSystemAccent(false) },
-            { context -> context.getSystemAccent(true) },
+            { context -> runCatching { context.getSystemAccent(false) }.getOrDefault(LawnchairBlue.color) },
+            { context -> runCatching { context.getSystemAccent(true) }.getOrDefault(LawnchairBlue.color) },
         )
 
         override fun toString() = "system_accent"
@@ -34,9 +34,11 @@ sealed class ColorOption {
             this,
             { stringResource(id = R.string.wallpaper) },
             { context ->
-                val wallpaperManager = WallpaperManagerCompat.INSTANCE.get(context)
-                val primaryColor = wallpaperManager.wallpaperColors?.primaryColor
-                primaryColor ?: LawnchairBlue.color
+                // A wallpaper the system will not report colours for must not close the app; the
+                // palette blue is the same fallback the rest of the picker uses.
+                runCatching {
+                    WallpaperManagerCompat.INSTANCE.get(context).wallpaperColors?.primaryColor
+                }.getOrNull() ?: LawnchairBlue.color
             },
         )
 

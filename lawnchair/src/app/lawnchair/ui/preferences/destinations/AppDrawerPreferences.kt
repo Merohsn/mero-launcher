@@ -166,6 +166,11 @@ fun AppDrawerPreferences(
                 step = 0.05F,
                 showAsPercentage = true,
             )
+            SwitchPreference(
+                label = stringResource(id = R.string.drawer_sections_label),
+                description = stringResource(id = R.string.drawer_sections_description),
+                adapter = prefs2.drawerSections.getAdapter(),
+            )
             ExpandAndShrink(
                 visible = drawerColumnsAdapter.state.value > 12 ||
                     drawerColumnsUnfoldedAdapter.state.value > 12,

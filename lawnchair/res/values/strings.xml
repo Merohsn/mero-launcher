@@ -1117,4 +1117,6 @@
     <string name="based_on_lawnchair">Based on Lawnchair, Apache License 2.0</string>
     <string name="grid_size_warning">This grid is very dense. Icons and labels may overlap or be cut off on this screen.</string>
     <string name="icon_size_warning">Icons this large can overlap their labels and the icons beside them.</string>
+    <string name="drawer_sections_label">Sections</string>
+    <string name="drawer_sections_description">Show a letter header at the start of each group of apps</string>
 </resources>

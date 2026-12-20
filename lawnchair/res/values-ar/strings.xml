@@ -23,4 +23,6 @@
     <string name="based_on_lawnchair">مبني على Lawnchair بموجب رخصة أباتشي 2.0</string>
     <string name="grid_size_warning">هذه الشبكة كثيفة جدًا. قد تتداخل الأيقونات والنصوص أو تُقطع على هذه الشاشة.</string>
     <string name="icon_size_warning">الأيقونات بهذا الحجم قد تتداخل مع نصوصها والأيقونات المجاورة.</string>
+    <string name="drawer_sections_label">أقسام</string>
+    <string name="drawer_sections_description">إظهار حرف في بداية كل مجموعة من التطبيقات</string>
 </resources>

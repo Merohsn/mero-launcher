@@ -58,10 +58,10 @@ fun FeedPreference(
     val adapter = preferenceManager().feedProvider.getAdapter()
     val preferredPackage = adapter.state.value
     val entries = remember { getEntries(context) }
+    // Mero Launcher: no Google fallback; show what actually resolves, or nothing.
     val resolvedPackage = remember(preferredPackage) {
-        FeedBridge.getInstance(context).resolveBridge(preferredPackage)?.packageName ?: "com.google.android.googlequicksearchbox"
+        FeedBridge.getInstance(context).resolveBridge(preferredPackage)?.packageName
     }
-    Log.d("FEEDDDDD", "FeedPreference: $preferredPackage, $resolvedPackage")
     val resolvedEntry = entries.firstOrNull {
         it.value == resolvedPackage
     }

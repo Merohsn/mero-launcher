@@ -339,7 +339,7 @@ public class FloatingHeaderView extends LinearLayout implements
             } else {
                 mHeaderCollapsed = false;
             }
-            mTranslationY = currentScrollY;
+            mTranslationY = Math.min(0, currentScrollY);
         } else {
             mTranslationY = currentScrollY - mSnappedScrolledY - mMaxTranslation;
 
@@ -357,7 +357,9 @@ public class FloatingHeaderView extends LinearLayout implements
     protected void applyVerticalMove() {
         int maxTranslation = mMaxTranslation - mCurrentRV.getSavedScrollPosition();
         int uncappedTranslationY = mTranslationY;
-        mTranslationY = Math.max(mTranslationY, -maxTranslation);
+        // Mero Launcher: the header only ever moves up. A positive offset used to be reachable
+        // from the collapsed state, and it pushed the suggested-apps row down by its own height.
+        mTranslationY = Math.min(0, Math.max(mTranslationY, -maxTranslation));
 
         if (mFloatingRowsCollapsed || uncappedTranslationY < mTranslationY - getPaddingTop()) {
             // we hide it completely if already capped (for opening search anim)

@@ -576,7 +576,11 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         if (mTouchHandler != null) {
             mTouchHandler.endFastScrolling();
         }
-        if (mHeader != null && mHeader.getVisibility() == VISIBLE) {
+        // Mero Launcher: reset the header even when it is not visible right now. A header that is
+        // gone while the drawer closes keeps the offset it had, and when the suggested-apps row
+        // comes back that offset is applied to it, which is what put the row a row's height below
+        // the search bar with nothing above it.
+        if (mHeader != null) {
             mHeader.reset(animate);
         }
         updateBackgroundVisibility(mActivityContext.getDeviceProfile());

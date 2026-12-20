@@ -56,7 +56,6 @@ import app.lawnchair.ui.preferences.components.layout.PreferenceDivider
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroupHeading
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroupItem
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayoutLazyColumn
-import app.lawnchair.ui.preferences.components.layout.preferenceGroupItems
 import app.lawnchair.ui.preferences.navigation.AboutLicenses
 import com.android.launcher3.BuildConfig
 import com.android.launcher3.R
@@ -185,52 +184,26 @@ fun About(
             Spacer(modifier = Modifier.requiredHeight(16.dp))
         }
         item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+            PreferenceGroupHeading(
+                stringResource(R.string.developer),
+            )
+        }
+        item {
+            PreferenceGroupItem(
+                cutTop = false,
+                cutBottom = false,
             ) {
-                uiState.topLinks.forEach { link ->
-                    LawnchairLink(
-                        iconResId = link.iconResId,
-                        label = stringResource(id = link.labelResId),
-                        modifier = Modifier.weight(weight = 1f),
-                        url = link.url,
-                    )
-                }
+                ClickablePreference(
+                    label = stringResource(id = R.string.developer_name),
+                    subtitle = stringResource(id = R.string.developer_contact),
+                    onClick = {
+                        val intent = Intent(Intent.ACTION_VIEW, DEVELOPER_EMAIL.toUri())
+                        if (intent.resolveActivity(context.packageManager) != null) {
+                            context.startActivity(intent)
+                        }
+                    },
+                )
             }
-        }
-        preferenceGroupItems(
-            items = uiState.coreTeam,
-            isFirstChild = false,
-            heading = { stringResource(id = R.string.product) },
-            key = { _, it -> it.name },
-        ) { _, it ->
-            ContributorRow(
-                member = it,
-            )
-        }
-        preferenceGroupItems(
-            items = uiState.supportAndPr,
-            isFirstChild = false,
-            heading = { stringResource(id = R.string.support_and_pr) },
-            key = { _, it -> it.name },
-        ) { _, it ->
-            ContributorRow(
-                member = it,
-            )
-        }
-        preferenceGroupItems(
-            items = uiState.bottomLinks,
-            isFirstChild = false,
-            heading = { stringResource(id = R.string.community) },
-            key = { _, it -> it.labelResId },
-        ) { _, it ->
-            HorizontalLawnchairLink(
-                iconResId = it.iconResId,
-                label = stringResource(id = it.labelResId),
-                url = it.url,
-            )
         }
         item {
             PreferenceGroupHeading(
@@ -245,6 +218,22 @@ fun About(
                 NavigationActionPreference(
                     label = stringResource(id = R.string.acknowledgements),
                     destination = AboutLicenses,
+                )
+            }
+        }
+        item {
+            PreferenceGroupItem(
+                cutTop = true,
+                cutBottom = true,
+            ) {
+                ClickablePreference(
+                    label = stringResource(id = R.string.based_on_lawnchair),
+                    onClick = {
+                        val intent = Intent(Intent.ACTION_VIEW, LAWNCHAIR_SOURCE.toUri())
+                        if (intent.resolveActivity(context.packageManager) != null) {
+                            context.startActivity(intent)
+                        }
+                    },
                 )
             }
         }
@@ -272,3 +261,5 @@ fun About(
 }
 
 private const val PRIVACY_POLICY = "https://lawnchair.app/privacy_policy"
+private const val DEVELOPER_EMAIL = "mailto:amrhassan23@yahoo.com"
+private const val LAWNCHAIR_SOURCE = "https://github.com/LawnchairLauncher/lawnchair"

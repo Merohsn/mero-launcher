@@ -24,6 +24,7 @@ import app.lawnchair.ui.preferences.about.acknowledgements.Acknowledgements
 import app.lawnchair.ui.preferences.components.colorpreference.ColorPreferenceModelList
 import app.lawnchair.ui.preferences.components.colorpreference.ColorSelection
 import app.lawnchair.ui.preferences.components.search.SearchProviderId
+import app.lawnchair.ui.preferences.components.search.SettingsSearchScreen
 import app.lawnchair.ui.preferences.components.search.SearchProviderPreferenceScreen
 import app.lawnchair.ui.preferences.destinations.AppDrawerFoldersPreference
 import app.lawnchair.ui.preferences.destinations.AppDrawerPreferences
@@ -109,6 +110,11 @@ fun PreferenceNavigation(
         }
         composable<Dummy> {
             DummyPreference()
+        }
+        composable<SettingsSearch> {
+            SettingsSearchScreen(
+                onNavigate = { navController.navigate(it) },
+            )
         }
 
         composable<General>(

@@ -38,6 +38,10 @@ data object Root : PreferenceRootRoute
 @Serializable
 data object Dummy : PreferenceRootRoute
 
+// Settings search
+@Serializable
+data object SettingsSearch : PreferenceRootRoute
+
 // Top-level destinations
 @Serializable
 data object General : PreferenceRootRoute, PreferenceDeepLink {

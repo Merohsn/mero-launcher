@@ -25,4 +25,7 @@
     <string name="icon_size_warning">الأيقونات بهذا الحجم قد تتداخل مع نصوصها والأيقونات المجاورة.</string>
     <string name="drawer_sections_label">أقسام</string>
     <string name="drawer_sections_description">إظهار حرف في بداية كل مجموعة من التطبيقات</string>
+    <string name="settings_search_label">بحث في الإعدادات</string>
+    <string name="settings_search_hint">ابحث في الإعدادات</string>
+    <string name="settings_search_no_results">لا يوجد إعداد مطابق</string>
 </resources>

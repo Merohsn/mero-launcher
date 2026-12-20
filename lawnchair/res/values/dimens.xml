@@ -131,4 +131,6 @@
 
     <!-- See dimen/navigation_bar_frame_height and dimen/navigation_bar_height of AOSP -->
     <dimen name="taskbar_phone_size">48dp</dimen>
+    <!-- Mero Launcher: room kept free on the right of the drawer grid for the alphabet rail -->
+    <dimen name="mero_alphabet_rail_inset">32dp</dimen>
 </resources>

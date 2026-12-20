@@ -1464,12 +1464,36 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
     private void applyAdapterSideAndBottomPaddings(DeviceProfile grid) {
         int bottomPadding = Math.max(mInsets.bottom, mNavBarScrimHeight);
+        int alphabetRailInset = getAlphabetRailInset();
         mAH.forEach(adapterHolder -> {
             adapterHolder.mPadding.bottom = bottomPadding;
             adapterHolder.mPadding.left = grid.allAppsPadding.left;
-            adapterHolder.mPadding.right = grid.allAppsPadding.right;
+            // Mero Launcher: the alphabet rail keeps its own strip on the right, so the last
+            // column of icons stops before it instead of running underneath it.
+            adapterHolder.mPadding.right = grid.allAppsPadding.right
+                    + (adapterHolder.isSearch() ? 0 : alphabetRailInset);
             adapterHolder.applyPadding();
         });
+    }
+
+    /**
+     * Mero Launcher: width kept free on the right of the drawer grid for the alphabet rail. Zero
+     * when the rail is not shown.
+     */
+    private int getAlphabetRailInset() {
+        if (!Flags.letterFastScroller()) {
+            return 0;
+        }
+        if (!PreferenceCacheExtensionsKt.firstCached(
+                PreferenceManager2.getInstance(getContext()).getDrawerSections())) {
+            return 0;
+        }
+        return getResources().getDimensionPixelSize(R.dimen.mero_alphabet_rail_inset);
+    }
+
+    /** Mero Launcher: called when the alphabet rail appears or disappears, so the grid follows. */
+    void onAlphabetRailVisibilityChanged() {
+        applyAdapterSideAndBottomPaddings(mActivityContext.getDeviceProfile());
     }
 
     private void setDeviceManagementResources() {

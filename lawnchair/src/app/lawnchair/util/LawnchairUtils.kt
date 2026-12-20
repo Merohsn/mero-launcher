@@ -56,6 +56,7 @@ import app.lawnchair.theme.color.ColorOption
 import app.lawnchair.theme.color.tokens.ColorTokens
 import com.android.launcher3.BaseActivity
 import com.android.launcher3.BuildConfig
+import com.android.launcher3.Flags
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
@@ -250,15 +251,12 @@ fun alphabetRailColors(context: Context): AlphabetRailColors {
     if (ColorUtils.calculateContrast(circleFill, background) < MIN_TINT_CONTRAST) {
         circleFill = ColorUtils.blendARGB(accent, Color.WHITE, CIRCLE_TINT * 0.6f)
     }
-    var circleLetter = ColorUtils.blendARGB(accent, Color.BLACK, CIRCLE_LETTER_DARKEN)
-    if (ColorUtils.calculateContrast(circleLetter, circleFill) < MIN_LABEL_CONTRAST) {
-        circleLetter = if (ColorUtils.calculateContrast(Color.BLACK, circleFill)
-            >= ColorUtils.calculateContrast(Color.WHITE, circleFill)
-        ) {
-            Color.BLACK
-        } else {
-            Color.WHITE
-        }
+    val circleLetter = if (ColorUtils.calculateContrast(Color.WHITE, circleFill)
+        >= ColorUtils.calculateContrast(Color.BLACK, circleFill)
+    ) {
+        Color.WHITE
+    } else {
+        Color.BLACK
     }
 
     val mutedBase = Themes.getAttrColor(context, android.R.attr.textColorSecondary)
@@ -271,9 +269,22 @@ fun alphabetRailColors(context: Context): AlphabetRailColors {
 }
 
 private const val MIN_ACCENT_CONTRAST = 3.0
+
+/**
+ * Mero Launcher: width kept free on the right of the drawer for the alphabet rail, or 0 when the
+ * rail is not shown.
+ */
+fun alphabetRailInsetPx(context: Context): Int {
+    if (!Flags.letterFastScroller()) {
+        return 0
+    }
+    if (!PreferenceManager2.getInstance(context).drawerSections.firstCached()) {
+        return 0
+    }
+    return context.resources.getDimensionPixelSize(R.dimen.mero_alphabet_rail_inset)
+}
 private const val MIN_TINT_CONTRAST = 1.35
 private const val CIRCLE_TINT = 0.72f
-private const val CIRCLE_LETTER_DARKEN = 0.78f
 
 @Suppress("UNCHECKED_CAST")
 fun <T> JSONArray.toArrayList(): ArrayList<T> {

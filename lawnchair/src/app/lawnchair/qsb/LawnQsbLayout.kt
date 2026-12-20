@@ -132,10 +132,12 @@ class LawnQsbLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
                                         QsbIconId.GEMINI -> geminiIntent?.let { context.startActivity(it) }
                                         QsbIconId.DRAWER_SEARCH -> {
                                             val launcher = context.launcher
-                                            val searchUiManager = launcher.appsView.searchUiManager
-                                            searchUiManager.setDirectFocus(true)
-                                            searchUiManager.editText?.showKeyboard()
-                                            launcher.animateToAllApps()
+                                            launcher.lifecycleScope.launch {
+                                                val searchUiManager = launcher.appsView.searchUiManager
+                                                searchUiManager.setDirectFocus(true)
+                                                searchUiManager.editText?.showKeyboard()
+                                                launcher.animateToAllApps()
+                                            }
                                         }
                                         else -> null
                                     }

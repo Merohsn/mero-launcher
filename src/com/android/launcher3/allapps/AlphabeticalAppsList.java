@@ -499,6 +499,7 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
             AppInfo info = appList.get(i);
             String sectionName = info.sectionName;
             boolean isNewSection = !sectionName.equals(lastSectionName);
+            int sectionStart = position;
             if (isNewSection && showSectionHeaders) {
                 mAdapterItems.add(AdapterItem.asSectionHeader(sectionName));
                 position++;
@@ -520,7 +521,7 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
                 boolean usePrivateAppScrollerBadge = !Flags.letterFastScroller() && hasPrivateApps;
                 FastScrollSectionInfo sectionInfo = new FastScrollSectionInfo(
                         usePrivateAppScrollerBadge ?
-                                mPrivateProfileAppScrollerBadge : sectionName, position);
+                                mPrivateProfileAppScrollerBadge : sectionName, sectionStart);
                 mFastScrollerSections.add(sectionInfo);
             }
             position++;

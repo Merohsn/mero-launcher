@@ -503,6 +503,29 @@ public class RecyclerViewFastScroller extends View {
         mFastScrollerLocation = location;
     }
 
+    private final Runnable mHideScrollLetter = () -> {
+        if (mPopupView != null) {
+            mPopupView.animate().cancel();
+            mPopupView.animate().alpha(0f).setDuration(150).start();
+        }
+    };
+
+    /**
+     * Mero Launcher: show the letter of the section at the top of the list while the drawer is
+     * scrolled by finger, not only while the scrollbar thumb is dragged.
+     */
+    public void showScrollLetter(CharSequence sectionName) {
+        if (mPopupView == null || TextUtils.isEmpty(sectionName)) {
+            return;
+        }
+        mPopupView.setText(sectionName);
+        updatePopupY(Math.max(mThumbOffsetY, 0));
+        mPopupView.animate().cancel();
+        mPopupView.setAlpha(1f);
+        removeCallbacks(mHideScrollLetter);
+        postDelayed(mHideScrollLetter, 900);
+    }
+
     private void animatePopupVisibility(boolean visible) {
         if (mPopupVisible != visible) {
             mPopupVisible = visible;

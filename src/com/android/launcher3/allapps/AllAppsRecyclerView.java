@@ -46,6 +46,7 @@ import androidx.annotation.Nullable;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.constraintlayout.widget.ConstraintSet;
 import androidx.core.util.Consumer;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.android.launcher3.DeviceProfile;
@@ -181,6 +182,35 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
     public void onScrolled(int dx, int dy) {
         super.onScrolled(dx, dy);
         mCumulativeVerticalScroll += dy;
+        // Mero Launcher: show the current letter while the drawer is scrolled by finger
+        if (dy != 0 && Flags.letterFastScroller() && !mScrollbar.isDraggingThumb()) {
+            CharSequence sectionName = getSectionNameForFirstVisibleItem();
+            if (sectionName != null) {
+                mScrollbar.showScrollLetter(sectionName);
+            }
+        }
+    }
+
+    /**
+     * Mero Launcher: name of the alphabetical section that the first visible row belongs to.
+     */
+    private CharSequence getSectionNameForFirstVisibleItem() {
+        if (!(getLayoutManager() instanceof LinearLayoutManager)) {
+            return null;
+        }
+        int first = ((LinearLayoutManager) getLayoutManager())
+                .findFirstVisibleItemPosition();
+        if (first == RecyclerView.NO_POSITION) {
+            return null;
+        }
+        CharSequence name = null;
+        for (AlphabeticalAppsList.FastScrollSectionInfo info : mApps.getFastScrollerSections()) {
+            if (info.position > first) {
+                break;
+            }
+            name = info.sectionName;
+        }
+        return name;
     }
 
     /**

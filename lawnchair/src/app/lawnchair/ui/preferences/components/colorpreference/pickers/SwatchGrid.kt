@@ -105,12 +105,10 @@ fun <T> ColorSwatch(
     modifier: Modifier = Modifier,
 ) {
     // One entry that cannot produce a colour draws grey instead of closing the page.
+    val context = LocalContext.current
+    val darkTheme = isSelectedThemeDark
     val color = runCatching {
-        if (isSelectedThemeDark) {
-            entry.darkColor(LocalContext.current)
-        } else {
-            entry.lightColor(LocalContext.current)
-        }
+        if (darkTheme) entry.darkColor(context) else entry.lightColor(context)
     }.getOrDefault(0xFF808080.toInt())
 
     Box(

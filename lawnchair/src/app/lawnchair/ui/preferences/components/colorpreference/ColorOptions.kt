@@ -2,6 +2,7 @@ package app.lawnchair.ui.preferences.components.colorpreference
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.lawnchair.theme.color.ColorOption
 import com.android.launcher3.R
@@ -44,8 +45,12 @@ fun namedColorLabel(color: Int): String? = namedColorNames[color]?.let { stringR
  */
 @Composable
 fun colorOptionLabel(color: Int): String {
-    runCatching { namedColorLabel(color) }.getOrNull()?.let { return it }
-    return runCatching { stringResource(id = R.string.custom) }.getOrNull() ?: "Custom"
+    val resources = LocalContext.current.resources
+    val nameRes = namedColorNames[color]
+    if (nameRes != null) {
+        runCatching { resources.getString(nameRes) }.getOrNull()?.let { return it }
+    }
+    return runCatching { resources.getString(R.string.custom) }.getOrNull() ?: "Custom"
 }
 
 val staticColors: List<ColorPreferenceEntry<ColorOption>> = (namedColors.asSequence()

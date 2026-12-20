@@ -33,6 +33,7 @@ import android.graphics.Paint;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.util.Log;
@@ -51,8 +52,8 @@ import com.android.launcher3.FastScrollRecyclerView;
 import com.android.launcher3.Flags;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
+import app.lawnchair.util.LawnchairUtilsKt;
 import com.android.launcher3.allapps.LetterListTextView;
-import com.android.launcher3.graphics.FastScrollThumbDrawable;
 import com.android.launcher3.util.Themes;
 
 import java.util.Collections;
@@ -209,8 +210,22 @@ public class RecyclerViewFastScroller extends View {
     /** Sets the popup view to show while the scroller is being dragged */
     public void setPopupView(TextView popupView) {
         mPopupView = popupView;
-        mPopupView.setBackground(
-                new FastScrollThumbDrawable(mThumbPaint, Utilities.isRtl(getResources())));
+        applyPopupColors();
+    }
+
+    /**
+     * Mero Launcher: the letter bubble is a circle, filled so it stays readable whatever the
+     * drawer background colour is.
+     */
+    private void applyPopupColors() {
+        if (mPopupView == null) {
+            return;
+        }
+        GradientDrawable bubble = new GradientDrawable();
+        bubble.setShape(GradientDrawable.OVAL);
+        bubble.setColor(LawnchairUtilsKt.fastScrollPopupFillColor(mPopupView.getContext()));
+        mPopupView.setBackground(bubble);
+        mPopupView.setTextColor(LawnchairUtilsKt.fastScrollPopupTextColor(mPopupView.getContext()));
     }
 
     public void setRecyclerView(FastScrollRecyclerView rv) {
@@ -373,6 +388,9 @@ public class RecyclerViewFastScroller extends View {
             return;
         }
         ConstraintLayout mLetterList = mRv.getLetterList();
+        if (mLetterList == null) {
+            return;
+        }
         for (int i = 0; i < mLetterList.getChildCount(); i++) {
             LetterListTextView currentLetter = (LetterListTextView) mLetterList.getChildAt(i);
             currentLetter.animateBasedOnYPosition(y + mTouchOffsetY);
@@ -504,7 +522,8 @@ public class RecyclerViewFastScroller extends View {
     }
 
     private final Runnable mHideScrollLetter = () -> {
-        if (mPopupView != null) {
+        if (mPopupView != null && !mIsDragging) {
+            mPopupVisible = false;
             mPopupView.animate().cancel();
             mPopupView.animate().alpha(0f).setDuration(150).start();
         }
@@ -518,6 +537,9 @@ public class RecyclerViewFastScroller extends View {
         if (mPopupView == null || TextUtils.isEmpty(sectionName)) {
             return;
         }
+        if (mPopupView.getAlpha() == 0f) {
+            applyPopupColors();
+        }
         mPopupView.setText(sectionName);
         updatePopupY(Math.max(mThumbOffsetY, 0));
         mPopupView.animate().cancel();
@@ -529,14 +551,12 @@ public class RecyclerViewFastScroller extends View {
     private void animatePopupVisibility(boolean visible) {
         if (mPopupVisible != visible) {
             mPopupVisible = visible;
-            if (shouldUseLetterFastScroller()) {
-                mRv.getLetterList().animate().alpha(visible ? 1f : 0f)
-                        .setDuration(visible ? 200 : 150).start();
-            } else {
-                mPopupView.animate().cancel();
-                mPopupView.animate().alpha(visible ? 1f : 0f)
-                        .setDuration(visible ? 200 : 150).start();
+            if (visible) {
+                applyPopupColors();
             }
+            mPopupView.animate().cancel();
+            mPopupView.animate().alpha(visible ? 1f : 0f)
+                    .setDuration(visible ? 200 : 150).start();
         }
     }
 

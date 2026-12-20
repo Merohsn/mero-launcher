@@ -364,11 +364,12 @@
     </style>
 
     <style name="FastScrollerPopup" parent="@android:style/TextAppearance.DeviceDefault.DialogWindowTitle">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:minWidth">@dimen/fastscroll_popup_width</item>
-        <item name="android:layout_height">@dimen/fastscroll_popup_height</item>
+        <!-- Mero Launcher: a square so the letter bubble reads as a circle -->
+        <item name="android:layout_width">@dimen/fastscroll_popup_size</item>
+        <item name="android:minWidth">@dimen/fastscroll_popup_size</item>
+        <item name="android:layout_height">@dimen/fastscroll_popup_size</item>
         <item name="android:textSize">@dimen/fastscroll_popup_text_size</item>
-        <item name="android:paddingEnd">@dimen/fastscroll_popup_padding</item>
+        <item name="android:paddingEnd">0dp</item>
         <item name="android:gravity">center</item>
         <item name="android:alpha">0</item>
         <item name="android:elevation">3dp</item>

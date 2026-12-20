@@ -196,6 +196,24 @@ fun allAppsTextColor(context: Context): Int {
 
 private const val MIN_LABEL_CONTRAST = 4.5
 
+/** Fill colour of the fast-scroll letter bubble: light on a dark drawer, dark on a light one. */
+fun fastScrollPopupFillColor(context: Context): Int =
+    if (drawerBackgroundLuminance(context) > 0.5) POPUP_FILL_ON_LIGHT else POPUP_FILL_ON_DARK
+
+/** Letter colour inside the fast-scroll letter bubble, readable on its own fill. */
+fun fastScrollPopupTextColor(context: Context): Int =
+    if (drawerBackgroundLuminance(context) > 0.5) Color.WHITE else Color.BLACK
+
+private fun drawerBackgroundLuminance(context: Context): Float = ColorUtils.calculateLuminance(
+    ColorUtils.setAlphaComponent(
+        getAllAppsBaseColor(context, ColorTokens.AllAppsScrimColor.resolveColor(context)),
+        0xFF,
+    ),
+)
+
+private const val POPUP_FILL_ON_DARK = 0xFFFFFFFF.toInt()
+private const val POPUP_FILL_ON_LIGHT = 0xFF1C1C1E.toInt()
+
 @Suppress("UNCHECKED_CAST")
 fun <T> JSONArray.toArrayList(): ArrayList<T> {
     val arrayList = ArrayList<T>()

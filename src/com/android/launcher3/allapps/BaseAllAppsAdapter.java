@@ -375,6 +375,9 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                 sectionHeader.setText(mApps.getAdapterItems().get(position).sectionName);
                 // Mero Launcher: keep the letter header readable on any drawer background colour.
                 LawnchairUtilsKt.overrideAllAppsTextColor(sectionHeader);
+                // Mero Launcher: the section letters are bold, at the same size and colour.
+                sectionHeader.setTypeface(sectionHeader.getTypeface(),
+                        android.graphics.Typeface.BOLD);
                 // Mero Launcher: the header follows the drawer's label size setting.
                 sectionHeader.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                         sectionHeader.getResources().getDimensionPixelSize(

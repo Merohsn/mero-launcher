@@ -362,8 +362,9 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
         if (allAppsContainerView.isSearching()
                 || !PreferenceCacheExtensionsKt.firstCached(
                         PreferenceManager2.getInstance(context).getDrawerSections())) {
-            if (mLetterList != null) {
+            if (mLetterList != null && mLetterList.getVisibility() != INVISIBLE) {
                 mLetterList.setVisibility(INVISIBLE);
+                allAppsContainerView.onAlphabetRailVisibilityChanged();
             }
             return;
         }
@@ -376,7 +377,10 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
         }
         mLetterList.setSections(names, positions);
         mLetterList.setRecyclerView(this);
-        mLetterList.setVisibility(VISIBLE);
+        if (mLetterList.getVisibility() != VISIBLE) {
+            mLetterList.setVisibility(VISIBLE);
+            allAppsContainerView.onAlphabetRailVisibilityChanged();
+        }
     }
 
     private void logCumulativeVerticalScroll() {

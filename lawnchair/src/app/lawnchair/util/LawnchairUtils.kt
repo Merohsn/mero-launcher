@@ -57,6 +57,7 @@ import app.lawnchair.theme.color.tokens.ColorTokens
 import com.android.launcher3.BaseActivity
 import com.android.launcher3.BuildConfig
 import com.android.launcher3.Flags
+import app.lawnchair.wallpaper.WallpaperManagerCompat
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
@@ -244,12 +245,17 @@ fun alphabetRailColors(context: Context): AlphabetRailColors {
     val accentReads = ColorUtils.calculateContrast(accent, background) >= MIN_ACCENT_CONTRAST
     val accentColor = if (accentReads) accent else label
 
-    // The circle is the accent's light tint with a dark accent letter, so it reads as a tint
-    // rather than a block of colour. If the tint would disappear into the drawer background it
-    // is deepened until it separates again.
-    var circleFill = ColorUtils.blendARGB(accent, Color.WHITE, CIRCLE_TINT)
+    // The circle takes the wallpaper's dominant colour, so it matches the wallpaper he is using.
+    // When that colour would not separate from the drawer background it falls back to the accent
+    // tint, and to the contrast-aware label colour when the accent does not read either.
+    val wallpaperPrimary = WallpaperManagerCompat.INSTANCE.get(context).wallpaperColors?.primaryColor
+    var circleFill = wallpaperPrimary ?: ColorUtils.blendARGB(accent, Color.WHITE, CIRCLE_TINT)
     if (ColorUtils.calculateContrast(circleFill, background) < MIN_TINT_CONTRAST) {
-        circleFill = ColorUtils.blendARGB(accent, Color.WHITE, CIRCLE_TINT * 0.6f)
+        circleFill = if (accentReads) {
+            accent
+        } else {
+            ColorUtils.blendARGB(accent, Color.WHITE, CIRCLE_TINT)
+        }
     }
     val circleLetter = if (ColorUtils.calculateContrast(Color.WHITE, circleFill)
         >= ColorUtils.calculateContrast(Color.BLACK, circleFill)

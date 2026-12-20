@@ -38,6 +38,16 @@ private val namedColorNames: Map<Int, Int> = namedColors.associate { it.color to
 @Composable
 fun namedColorLabel(color: Int): String? = namedColorNames[color]?.let { stringResource(id = it) }
 
+/**
+ * The label a colour entry shows. A name resource that cannot be read, or a palette entry that is
+ * not there, leaves the entry reading "Custom" instead of taking the settings page down.
+ */
+@Composable
+fun colorOptionLabel(color: Int): String {
+    runCatching { namedColorLabel(color) }.getOrNull()?.let { return it }
+    return runCatching { stringResource(id = R.string.custom) }.getOrNull() ?: "Custom"
+}
+
 val staticColors: List<ColorPreferenceEntry<ColorOption>> = (namedColors.asSequence()
     .map { ColorOption.CustomColor(it.color) } + sequenceOf(
     ColorOption.CustomColor(0xFFF32020),

@@ -84,6 +84,7 @@
     <dimen name="fastscroll_popup_height">62dp</dimen>
     <dimen name="fastscroll_popup_padding">13dp</dimen>
     <dimen name="fastscroll_popup_text_size">32dp</dimen>
+    <dimen name="fastscroll_popup_size">64dp</dimen>
     <dimen name="fastscroll_popup_margin">19dp</dimen>
 
     <dimen name="fastscroll_list_letter_size">5dp</dimen>

@@ -23,8 +23,10 @@ fun <T> ColorDot(
 ) {
     val context = LocalContext.current
 
-    val colorLight = entry.lightColor(context)
-    val colorDark = entry.darkColor(context)
+    // Resolving a colour asks the system for the wallpaper colours or the theme accent. A device
+    // that refuses either must fall back to the plain dot rather than close the app.
+    val colorLight = runCatching { entry.lightColor(context) }.getOrDefault(0)
+    val colorDark = runCatching { entry.darkColor(context) }.getOrDefault(0)
 
     val color = if (isSelectedThemeDark) colorDark else colorLight
 

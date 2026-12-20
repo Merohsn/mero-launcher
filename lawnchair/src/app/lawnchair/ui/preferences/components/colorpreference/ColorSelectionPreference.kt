@@ -170,7 +170,7 @@ fun ColorSelection(
 }
 
 private fun ColorOption.forCustomPicker(context: Context): Int {
-    val color = colorPreferenceEntry.lightColor(context)
+    val color = runCatching { colorPreferenceEntry.lightColor(context) }.getOrDefault(0)
     if (color == 0) {
         return Color.BLACK
     }

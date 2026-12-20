@@ -10,9 +10,11 @@ import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.notification.NotificationListener
 import com.android.launcher3.util.DaggerSingletonObject
 import com.android.launcher3.util.SafeCloseable
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,7 +27,10 @@ class NotificationManager @Inject constructor(
 ) : SafeCloseable {
 
     private val scope = MainScope()
-    private val notificationsMap = mutableMapOf<String, StatusBarNotification>()
+    // Written on the notification listener's binder thread and cleared on the main thread when
+    // the listener reconnects. A plain HashMap throws ConcurrentModificationException when those
+    // two overlap, which closed the launcher whenever notification traffic arrived in a burst.
+    private val notificationsMap = ConcurrentHashMap<String, StatusBarNotification>()
 
     val notifications: StateFlow<List<StatusBarNotification>>
         field = MutableStateFlow(emptyList<StatusBarNotification>())
@@ -60,7 +65,9 @@ class NotificationManager @Inject constructor(
     }
 
     override fun close() {
-        TODO("Not yet implemented")
+        scope.cancel()
+        notificationsMap.clear()
+        onChange()
     }
 
     companion object {

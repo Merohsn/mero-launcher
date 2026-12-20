@@ -88,14 +88,18 @@ fun NotificationDotsPreference(
         },
         onClick = {
             if (showWarning) {
-                mMSDLPlayerWrapper.playToken(MSDLToken.FAILURE)
+                runCatching { mMSDLPlayerWrapper.playToken(MSDLToken.FAILURE) }
                 showPermissionDialog = true
             } else {
-                mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+                runCatching { mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS) }
                 val extras = bundleOf(EXTRA_FRAGMENT_HIGHLIGHT_KEY to "notification_badging")
-                val intent = Intent("android.settings.NOTIFICATION_SETTINGS")
-                    .putExtra(EXTRA_FRAGMENT_ARGS, extras)
-                context.startActivity(intent)
+                startFirstAvailable(
+                    context,
+                    Intent("android.settings.NOTIFICATION_SETTINGS")
+                        .putExtra(EXTRA_FRAGMENT_ARGS, extras),
+                    Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
+                    Intent(Settings.ACTION_SETTINGS),
+                )
             }
         },
     )
@@ -132,37 +136,68 @@ fun NotificationAccessConfirmation(
                 cn.flattenToString(),
             )
 
-            val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                .putExtra(EXTRA_FRAGMENT_HIGHLIGHT_KEY, cn.flattenToString())
-                .putExtra(EXTRA_FRAGMENT_ARGS, showFragmentArgs)
-            context.startActivity(intent)
+            startFirstAvailable(
+                context,
+                Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    .putExtra(EXTRA_FRAGMENT_HIGHLIGHT_KEY, cn.flattenToString())
+                    .putExtra(EXTRA_FRAGMENT_ARGS, showFragmentArgs),
+                Intent(Settings.ACTION_SETTINGS),
+            )
         },
     )
 }
 
 fun notificationDotsEnabled(context: Context) = callbackFlow {
     val observer = SettingsCache.OnChangeListener {
-        val enabled = SettingsCache.INSTANCE.get(context).getValue(NOTIFICATION_BADGING_URI)
+        val enabled = runCatching {
+            SettingsCache.INSTANCE.get(context).getValue(NOTIFICATION_BADGING_URI)
+        }.getOrDefault(false)
         trySend(enabled)
     }
-    val settingsCache = SettingsCache.INSTANCE.get(context)
+    val settingsCache = runCatching { SettingsCache.INSTANCE.get(context) }.getOrNull()
+    if (settingsCache == null) {
+        // Without the settings cache the page still has to open, so report the dots as off.
+        trySend(false)
+        awaitClose { }
+        return@callbackFlow
+    }
     observer.onSettingsChanged(false)
-    settingsCache.register(NOTIFICATION_BADGING_URI, observer)
-    awaitClose { settingsCache.unregister(NOTIFICATION_BADGING_URI, observer) }
+    runCatching { settingsCache.register(NOTIFICATION_BADGING_URI, observer) }
+    awaitClose { runCatching { settingsCache.unregister(NOTIFICATION_BADGING_URI, observer) } }
 }
 
-fun isNotificationServiceEnabled(context: Context): Boolean {
+/**
+ * Opens the first of [intents] the device can actually handle.
+ *
+ * Some builds ship a notification settings activity that refuses the deep-link extras the
+ * launcher passes, and a device without notification-listener settings has none at all. Either
+ * way the preference must not close the app, so a screen that cannot be opened falls through to
+ * the next one, and the last resort is the top-level settings screen.
+ */
+private fun startFirstAvailable(context: Context, vararg intents: Intent) {
+    for (intent in intents) {
+        val opened = runCatching {
+            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.isSuccess
+        if (opened) return
+    }
+}
+
+fun isNotificationServiceEnabled(context: Context): Boolean = try {
     val enabledListeners = Settings.Secure.getString(
         context.contentResolver,
         "enabled_notification_listeners",
     )
     val myListener = ComponentName(context, NotificationListener::class.java)
-    return enabledListeners != null &&
+    enabledListeners != null &&
         (
             enabledListeners.contains(myListener.flattenToString()) ||
                 enabledListeners.contains(myListener.flattenToShortString())
             )
+} catch (_: RuntimeException) {
+    // A device that refuses the read must show the page as "access off", not close the app.
+    false
 }
 
 @Composable

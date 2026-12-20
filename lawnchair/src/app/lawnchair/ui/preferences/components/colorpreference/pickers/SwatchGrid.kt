@@ -62,11 +62,14 @@ fun <T> SwatchGrid(
         ) {
             for (rowNo in 1..rowCount) {
                 val firstIndex = (rowNo - 1) * columnCount
-                val lastIndex = firstIndex + columnCount - 1
-                val indices = firstIndex..lastIndex
+                // A palette that is not a whole number of rows long ends on a short row. Clamping
+                // the end to the list keeps that row inside the palette; reading past it threw and
+                // closed the settings page before it could draw.
+                val lastIndex = minOf(firstIndex + columnCount - 1, entries.size - 1)
+                val row = entries.slice(firstIndex..lastIndex)
 
                 Row {
-                    entries.slice(indices).forEachIndexed { index, colorOption ->
+                    row.forEachIndexed { index, colorOption ->
                         Box(
                             modifier = Modifier.weight(1f),
                             contentAlignment = Alignment.Center,
@@ -81,7 +84,7 @@ fun <T> SwatchGrid(
                                 selected = isSwatchSelected(colorOption.value),
                             )
                         }
-                        if (index != columnCount - 1) {
+                        if (index != row.lastIndex) {
                             Spacer(modifier = Modifier.width(gutter))
                         }
                     }
@@ -101,11 +104,14 @@ fun <T> ColorSwatch(
     selected: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val color = if (isSelectedThemeDark) {
-        entry.darkColor(LocalContext.current)
-    } else {
-        entry.lightColor(LocalContext.current)
-    }
+    // One entry that cannot produce a colour draws grey instead of closing the page.
+    val color = runCatching {
+        if (isSelectedThemeDark) {
+            entry.darkColor(LocalContext.current)
+        } else {
+            entry.lightColor(LocalContext.current)
+        }
+    }.getOrDefault(0xFF808080.toInt())
 
     Box(
         contentAlignment = Alignment.Center,

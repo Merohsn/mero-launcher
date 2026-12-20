@@ -77,8 +77,7 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
     protected final int mNumAppsPerRow;
     private final AllAppsFastScrollHelper mFastScrollHelper;
     private int mCumulativeVerticalScroll;
-    private ConstraintLayout mLetterList;
-    private List<String> mLetterSections;
+    private app.lawnchair.allapps.MeroAlphabetRail mLetterList;
     private boolean mLetterRailPending;
 
     public AlphabeticalAppsList<?> mApps;
@@ -186,35 +185,6 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
     public void onScrolled(int dx, int dy) {
         super.onScrolled(dx, dy);
         mCumulativeVerticalScroll += dy;
-        // Mero Launcher: show the current letter while the drawer is scrolled by finger
-        if (dy != 0 && Flags.letterFastScroller() && !mScrollbar.isDraggingThumb()) {
-            CharSequence sectionName = getSectionNameForFirstVisibleItem();
-            if (sectionName != null) {
-                mScrollbar.showScrollLetter(sectionName);
-            }
-        }
-    }
-
-    /**
-     * Mero Launcher: name of the alphabetical section that the first visible row belongs to.
-     */
-    private CharSequence getSectionNameForFirstVisibleItem() {
-        if (!(getLayoutManager() instanceof LinearLayoutManager)) {
-            return null;
-        }
-        int first = ((LinearLayoutManager) getLayoutManager())
-                .findFirstVisibleItemPosition();
-        if (first == RecyclerView.NO_POSITION) {
-            return null;
-        }
-        CharSequence name = null;
-        for (AlphabeticalAppsList.FastScrollSectionInfo info : mApps.getFastScrollerSections()) {
-            if (info.position > first) {
-                break;
-            }
-            name = info.sectionName;
-        }
-        return name;
     }
 
     /**
@@ -397,93 +367,16 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
             }
             return;
         }
-        // Rebuilding the rail on every scroll would make it flicker, so it is only rebuilt when
-        // the sections themselves changed.
-        if (mLetterList != null && !letterSectionsChanged(fastScrollSections)) {
-            mLetterList.setVisibility(VISIBLE);
-            mLetterList.setAlpha(1);
-            return;
-        }
-        if (mLetterList != null) {
-            mLetterList.removeAllViews();
-        }
         mLetterList = allAppsContainerView.getFastScrollerLetterList();
-        mLetterList.setPadding(0, getScrollBarTop(), 0, getScrollBarMarginBottom());
-        List<LetterListTextView> textViews = new ArrayList<>();
-        for (int i = 0; i < fastScrollSections.size(); i++) {
-            AlphabeticalAppsList.FastScrollSectionInfo sectionInfo = fastScrollSections.get(i);
-            LetterListTextView textView =
-                    (LetterListTextView) LayoutInflater.from(context).inflate(
-                            R.layout.fast_scroller_letter_list_text_view, mLetterList, false);
-            int viewId = View.generateViewId();
-            textView.apply(sectionInfo /* FastScrollSectionInfo */, viewId /* viewId */);
-            sectionInfo.setId(viewId);
-            if (i == fastScrollSections.size() - 1) {
-                // The last section info is just a duplicate so that user can scroll to the bottom.
-                textView.setVisibility(INVISIBLE);
-            }
-            textViews.add(textView);
-            mLetterList.addView(textView);
-        }
-        // Need to add an extra textview to be aligned.
-        LetterListTextView lastLetterListTextView = new LetterListTextView(context);
-        int currentId = View.generateViewId();
-        lastLetterListTextView.setId(currentId);
-        lastLetterListTextView.setVisibility(INVISIBLE);
-        textViews.add(lastLetterListTextView);
-        mLetterList.addView(lastLetterListTextView);
-        constraintTextViewsVertically(mLetterList, textViews);
-        mLetterList.setVisibility(VISIBLE);
-        // Mero Launcher: the alphabet stays on screen while the drawer is open.
-        mLetterList.setAlpha(1);
-    }
-
-    /**
-     * Mero Launcher: true when the sections the rail would show differ from the ones it shows now.
-     */
-    private boolean letterSectionsChanged(
-            List<AlphabeticalAppsList.FastScrollSectionInfo> fastScrollSections) {
         List<String> names = new ArrayList<>(fastScrollSections.size());
+        List<Integer> positions = new ArrayList<>(fastScrollSections.size());
         for (AlphabeticalAppsList.FastScrollSectionInfo info : fastScrollSections) {
             names.add(info.sectionName.toString());
+            positions.add(info.position);
         }
-        if (names.equals(mLetterSections)) {
-            return false;
-        }
-        mLetterSections = names;
-        return true;
-    }
-
-    private void constraintTextViewsVertically(ConstraintLayout constraintLayout,
-            List<LetterListTextView> textViews) {
-        ConstraintSet chain = new ConstraintSet();
-        chain.clone(constraintLayout);
-        for (int i = 0; i < textViews.size(); i++) {
-            LetterListTextView currentView = textViews.get(i);
-            if (i == 0) {
-                chain.connect(currentView.getId(), ConstraintSet.TOP, ConstraintSet.PARENT_ID,
-                        ConstraintSet.TOP);
-            } else {
-                chain.connect(currentView.getId(), ConstraintSet.TOP, textViews.get(i-1).getId(),
-                        ConstraintSet.BOTTOM);
-            }
-            chain.connect(currentView.getId(), ConstraintSet.START, constraintLayout.getId(),
-                    ConstraintSet.START);
-            chain.connect(currentView.getId(), ConstraintSet.END, constraintLayout.getId(),
-                    ConstraintSet.END);
-        }
-        int[] viewIds = textViews.stream().mapToInt(TextView::getId).toArray();
-        float[] weights = new float[textViews.size()];
-        Arrays.fill(weights,1); // fill with 1 for equal weights
-        chain.createVerticalChain(constraintLayout.getId(), ConstraintSet.TOP,
-                constraintLayout.getId(), ConstraintSet.BOTTOM, viewIds, weights,
-                ConstraintSet.CHAIN_SPREAD);
-        chain.applyTo(constraintLayout);
-    }
-
-    @Override
-    public ConstraintLayout getLetterList() {
-        return mLetterList;
+        mLetterList.setSections(names, positions);
+        mLetterList.setRecyclerView(this);
+        mLetterList.setVisibility(VISIBLE);
     }
 
     private void logCumulativeVerticalScroll() {

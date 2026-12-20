@@ -184,7 +184,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     protected final List<AllAppsRow> mAdditionalHeaderRows = new ArrayList<>();
     protected View mBottomSheetBackground;
     protected RecyclerViewFastScroller mFastScroller;
-    private ConstraintLayout mFastScrollLetterLayout;
+    private app.lawnchair.allapps.MeroAlphabetRail mFastScrollLetterLayout;
 
     /**
      * View that defines the search box. Result is rendered inside {@link #mSearchRecyclerView}.
@@ -1774,7 +1774,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         }
     }
 
-    ConstraintLayout getFastScrollerLetterList() {
+    app.lawnchair.allapps.MeroAlphabetRail getFastScrollerLetterList() {
         return mFastScrollLetterLayout;
     }
 

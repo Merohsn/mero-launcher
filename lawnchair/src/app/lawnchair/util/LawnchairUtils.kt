@@ -204,7 +204,7 @@ fun fastScrollPopupFillColor(context: Context): Int =
 fun fastScrollPopupTextColor(context: Context): Int =
     if (drawerBackgroundLuminance(context) > 0.5) Color.WHITE else Color.BLACK
 
-private fun drawerBackgroundLuminance(context: Context): Float = ColorUtils.calculateLuminance(
+private fun drawerBackgroundLuminance(context: Context): Double = ColorUtils.calculateLuminance(
     ColorUtils.setAlphaComponent(
         getAllAppsBaseColor(context, ColorTokens.AllAppsScrimColor.resolveColor(context)),
         0xFF,

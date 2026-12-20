@@ -16,6 +16,7 @@
 
 package app.lawnchair.ui.preferences.components
 
+import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -23,9 +24,12 @@ import android.os.Bundle
 import android.provider.Settings
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -59,6 +63,7 @@ fun NotificationDotsPreference(
     modifier: Modifier = Modifier,
 ) {
     var showPermissionDialog by remember { mutableStateOf(false) }
+    var showOpenSettingsDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val showWarning = enabled && !serviceEnabled
     val summary = when {
@@ -92,17 +97,46 @@ fun NotificationDotsPreference(
                 showPermissionDialog = true
             } else {
                 runCatching { mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS) }
-                val extras = bundleOf(EXTRA_FRAGMENT_HIGHLIGHT_KEY to "notification_badging")
-                startFirstAvailable(
-                    context,
-                    Intent("android.settings.NOTIFICATION_SETTINGS")
-                        .putExtra(EXTRA_FRAGMENT_ARGS, extras),
-                    Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
-                    Intent(Settings.ACTION_SETTINGS),
-                )
+                // This row leaves the launcher for the phone's own notification settings, so it
+                // says so first instead of dropping him out of the page he was reading.
+                showOpenSettingsDialog = true
             }
         },
     )
+
+    if (showOpenSettingsDialog) {
+        AlertDialog(
+            onDismissRequest = { showOpenSettingsDialog = false },
+            title = { Text(text = stringResource(id = R.string.notification_dots_open_settings_title)) },
+            text = { Text(text = stringResource(id = R.string.notification_dots_open_settings_desc)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showOpenSettingsDialog = false
+                        val extras = bundleOf(EXTRA_FRAGMENT_HIGHLIGHT_KEY to "notification_badging")
+                        startFirstAvailable(
+                            context,
+                            Intent("android.settings.NOTIFICATION_SETTINGS")
+                                .putExtra(EXTRA_FRAGMENT_ARGS, extras),
+                            Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
+                            Intent(Settings.ACTION_SETTINGS),
+                        )
+                    },
+                    shapes = ButtonDefaults.shapes(),
+                ) {
+                    Text(text = stringResource(id = R.string.notification_dots_open_settings_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showOpenSettingsDialog = false },
+                    shapes = ButtonDefaults.shapes(),
+                ) {
+                    Text(text = stringResource(android.R.string.cancel))
+                }
+            },
+        )
+    }
 
     if (showPermissionDialog) {
         NotificationAccessConfirmation {
@@ -178,7 +212,12 @@ fun notificationDotsEnabled(context: Context) = callbackFlow {
 private fun startFirstAvailable(context: Context, vararg intents: Intent) {
     for (intent in intents) {
         val opened = runCatching {
-            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            // From an activity the settings screen opens into the launcher's own task, so coming
+            // back lands on the page he left instead of the start of the settings app.
+            if (context !is Activity) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
         }.isSuccess
         if (opened) return
     }

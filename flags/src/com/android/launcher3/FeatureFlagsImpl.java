@@ -580,7 +580,8 @@ public final class FeatureFlagsImpl implements FeatureFlags {
 
 
     public boolean letterFastScroller() {
-        return false;
+        // Mero Launcher: show the lettered fast scroller in the app drawer by default.
+        return true;
     }
 
     @Override

@@ -865,6 +865,26 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mHeader.setVisibility(hasHeaderContent ? View.VISIBLE : View.GONE);
 
         int padding = hasHeaderContent ? mHeader.getMaxTranslation() : 0;
+        // Mero Launcher, temporary: the drawer's search field shows the numbers behind the space
+        // above the first app, so the gap can be measured instead of estimated. Removed next build.
+        post(() -> {
+            if (!(mSearchContainer instanceof android.widget.EditText)) {
+                return;
+            }
+            int childHeights = 0;
+            int visibleChildren = 0;
+            for (int i = 0; i < mHeader.getChildCount(); i++) {
+                View child = mHeader.getChildAt(i);
+                if (child.getVisibility() != View.GONE) {
+                    visibleChildren++;
+                    childHeights += child.getMeasuredHeight();
+                }
+            }
+            ((android.widget.EditText) mSearchContainer).setHint(
+                    "rv" + mHeader.getMaxTranslation() + " p" + mHeader.getPaddingTop()
+                            + " h" + mHeader.getTop() + " c" + childHeights + " n"
+                            + visibleChildren + " f" + (padding == 0 ? 0 : 1));
+        });
         mAH.forEach(adapterHolder -> {
             adapterHolder.mPadding.top = padding;
             adapterHolder.applyPadding();

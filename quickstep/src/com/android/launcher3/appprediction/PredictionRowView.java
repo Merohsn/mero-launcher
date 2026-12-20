@@ -147,6 +147,10 @@ public class PredictionRowView<T extends Context & ActivityContext>
 
     @Override
     public int getExpectedHeight() {
+        // Mero Launcher: a row with no apps in it must not hold a full app row of empty space.
+        if (mPredictedApps.isEmpty()) {
+            return 0;
+        }
         DeviceProfile deviceProfile = mActivityContext.getDeviceProfile();
         int iconHeight = deviceProfile.getAllAppsProfile().getIconSizePx();
         int iconPadding = deviceProfile.getAllAppsProfile().getIconDrawablePaddingPx();

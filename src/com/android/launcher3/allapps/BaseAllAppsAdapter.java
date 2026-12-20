@@ -37,6 +37,8 @@ import android.widget.FrameLayout;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
 
+import app.lawnchair.util.LawnchairUtilsKt;
+
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -366,8 +368,10 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                                 : new SectionDecorationInfo(mActivityContext, ROUND_NOTHING);
                 break;
             case VIEW_TYPE_SECTION_HEADER: {
-                ((TextView) holder.itemView).setText(
-                        mApps.getAdapterItems().get(position).sectionName);
+                TextView sectionHeader = (TextView) holder.itemView;
+                sectionHeader.setText(mApps.getAdapterItems().get(position).sectionName);
+                // Mero Launcher: keep the letter header readable on any drawer background colour.
+                LawnchairUtilsKt.overrideAllAppsTextColor(sectionHeader);
                 break;
             }
             case VIEW_TYPE_BOTTOM_VIEW_TO_SCROLL_TO:

@@ -64,4 +64,7 @@
     <string name="smartspace_size_extra_large">كبير جدًا</string>
     <string name="smartspace_show_all_items_label">إظهار كل العناصر</string>
     <string name="smartspace_show_all_items_description">اعرض كل عنصر مفعّل جنبًا إلى جنب، بدلًا من عنصر واحد في كل مرة مع السحب</string>
+    <string name="notification_dots_open_settings_title">فتح إعدادات الإشعارات</string>
+    <string name="notification_dots_open_settings_desc">نقاط الإشعارات والعدّادات جزء من إعدادات الإشعارات في هاتفك. سيفتح هذا الشاشة ويخرج من إعدادات Mero Launcher مؤقتًا.</string>
+    <string name="notification_dots_open_settings_confirm">فتح الإعدادات</string>
 </resources>

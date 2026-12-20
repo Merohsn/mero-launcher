@@ -1481,19 +1481,15 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
      * when the rail is not shown.
      */
     private int getAlphabetRailInset() {
-        if (!Flags.letterFastScroller()) {
-            return 0;
-        }
-        if (!PreferenceCacheExtensionsKt.firstCached(
-                PreferenceManager2.getInstance(getContext()).getDrawerSections())) {
-            return 0;
-        }
-        return getResources().getDimensionPixelSize(R.dimen.mero_alphabet_rail_inset);
+        return LawnchairUtilsKt.alphabetRailInsetPx(getContext());
     }
 
     /** Mero Launcher: called when the alphabet rail appears or disappears, so the grid follows. */
     void onAlphabetRailVisibilityChanged() {
         applyAdapterSideAndBottomPaddings(mActivityContext.getDeviceProfile());
+        if (mHeader != null) {
+            mHeader.setInsets(mInsets);
+        }
     }
 
     private void setDeviceManagementResources() {

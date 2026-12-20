@@ -34,6 +34,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.android.launcher3.Flags;
 import com.android.launcher3.Insettable;
+import app.lawnchair.util.LawnchairUtilsKt;
 import com.android.launcher3.R;
 import com.android.launcher3.allapps.ActivityAllAppsContainerView.AdapterHolder;
 import com.android.launcher3.util.PluginManagerWrapper;
@@ -492,7 +493,10 @@ public class FloatingHeaderView extends LinearLayout implements
     public void setInsets(Rect insets) {
         var dp =  ActivityContext.lookupContext(getContext()).getDeviceProfile();
         int leftRightPadding = dp.allAppsPadding.left + dp.allAppsPadding.right;
-        setPadding(leftRightPadding, getPaddingTop(), leftRightPadding, getPaddingBottom());
+        // Mero Launcher: the header rows, suggested apps included, keep clear of the alphabet rail.
+        setPadding(leftRightPadding, getPaddingTop(),
+                leftRightPadding + LawnchairUtilsKt.alphabetRailInsetPx(getContext()),
+                getPaddingBottom());
     }
 
     public <T extends FloatingHeaderRow> T findFixedRowByType(Class<T> type) {

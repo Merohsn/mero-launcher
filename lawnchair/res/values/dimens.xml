@@ -133,4 +133,8 @@
     <dimen name="taskbar_phone_size">48dp</dimen>
     <!-- Mero Launcher: room kept free on the right of the drawer grid for the alphabet rail -->
     <dimen name="mero_alphabet_rail_inset">32dp</dimen>
+    <!-- Mero Launcher: how much closer a drawer label sits under its icon -->
+    <dimen name="mero_all_apps_label_gap_reduction">4dp</dimen>
+    <!-- Mero Launcher: base size of the drawer section header letter -->
+    <dimen name="all_apps_section_header_text_size">14sp</dimen>
 </resources>

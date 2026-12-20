@@ -292,8 +292,11 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
                 || mDisplay == DISPLAY_SEARCH_RESULT_APP_ROW || mDisplay == DISPLAY_DRAWER_FOLDER) {
             setTextSize(TypedValue.COMPLEX_UNIT_PX,
                     mDeviceProfile.getAllAppsProfile().getIconTextSizePx());
-            setCompoundDrawablePadding(
-                    mDeviceProfile.getAllAppsProfile().getIconDrawablePaddingPx());
+            // Mero Launcher: keep the drawer label closer to its icon
+            setCompoundDrawablePadding(Math.max(0,
+                    mDeviceProfile.getAllAppsProfile().getIconDrawablePaddingPx()
+                            - getResources().getDimensionPixelSize(
+                                    R.dimen.mero_all_apps_label_gap_reduction)));
             defaultIconSize = mDeviceProfile.getAllAppsProfile().getIconSizePx();
             LawnchairUtilsKt.overrideAllAppsTextColor(this);
         } else if (mDisplay == DISPLAY_FOLDER) {

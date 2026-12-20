@@ -1,0 +1,23 @@
+Mero Launcher
+=============
+
+Mero Launcher is a modified version of Lawnchair
+(https://github.com/LawnchairLauncher/lawnchair), used under the Apache
+License, Version 2.0. The original copyright notices and the full licence
+text are kept in LICENSE.txt.
+
+Changes made in this fork, by Amr Hassan:
+
+  * The application is named "Mero Launcher" and its application id is
+    app.mero.launcher.
+  * The launcher icon is not the original project's icon.
+  * User-visible references to the original project name now read
+    "Mero Launcher".
+  * The About screen names Amr Hassan as the developer, with his contact
+    details, and acknowledges Lawnchair as the project this is based on.
+  * The original project's logo and wordmark are not used anywhere in this
+    application.
+
+No other behaviour of the launcher has been changed by these edits.
+
+This fork is not affiliated with or endorsed by the Lawnchair project.

@@ -20,15 +20,13 @@ import static androidx.constraintlayout.widget.ConstraintSet.MATCH_CONSTRAINT;
 import static androidx.constraintlayout.widget.ConstraintSet.WRAP_CONTENT;
 
 import android.content.Context;
-import android.graphics.PorterDuff;
-import android.graphics.PorterDuffColorFilter;
-import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
 import android.widget.TextView;
 
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.graphics.ColorUtils;
 
+import app.lawnchair.util.LawnchairUtilsKt;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 
@@ -38,8 +36,7 @@ import com.android.launcher3.Utilities;
 public class LetterListTextView extends TextView {
     private static final float ABSOLUTE_TRANSLATION_X = 30f;
     private static final float ABSOLUTE_SCALE = 1.4f;
-    private final Drawable mLetterBackground;
-    private final int mLetterListTextWidthAndHeight;
+    private static final int RAIL_TEXT_ALPHA = 180;
     private final int mTextColor;
 
     public LetterListTextView(Context context) {
@@ -52,20 +49,18 @@ public class LetterListTextView extends TextView {
 
     public LetterListTextView(Context context, AttributeSet attrs, int defStyle) {
         super(context, attrs, defStyle);
-        mLetterBackground = context.getDrawable(R.drawable.bg_letter_list_text);
-        mLetterListTextWidthAndHeight = context.getResources().getDimensionPixelSize(
-                R.dimen.fastscroll_list_letter_size);
-        mTextColor = context.getColor(R.color.materialColorOnSurface);
+        // Mero Launcher: the rail sits on the drawer background, so it follows that colour
+        mTextColor = LawnchairUtilsKt.allAppsTextColor(context);
     }
 
     @Override
     public void onFinishInflate() {
         super.onFinishInflate();
-        setBackground(mLetterBackground);
-        setTextColor(mTextColor);
+        // Mero Launcher: plain letters, no circle behind each one. Slightly softened so the
+        // rail reads as an index next to the labels rather than competing with them.
+        setBackground(null);
+        setTextColor(ColorUtils.setAlphaComponent(mTextColor, RAIL_TEXT_ALPHA));
         setClickable(false);
-        setWidth(mLetterListTextWidthAndHeight);
-        setTextSize(mLetterListTextWidthAndHeight);
         setVisibility(VISIBLE);
     }
 
@@ -90,9 +85,6 @@ public class LetterListTextView extends TextView {
      *                       pixels.
      */
     public void animateBasedOnYPosition(int currentFingerY) {
-        if (getBackground() == null) {
-            return;
-        }
         float cutOffMin = currentFingerY - (getHeight() * 2);
         float cutOffMax = currentFingerY + (getHeight() * 2);
         float cutOffDistance = cutOffMax - cutOffMin;

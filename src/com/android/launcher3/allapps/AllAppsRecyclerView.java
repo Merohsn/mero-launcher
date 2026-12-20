@@ -54,6 +54,8 @@ import com.android.launcher3.ExtendedEditText;
 import com.android.launcher3.FastScrollRecyclerView;
 import com.android.launcher3.Flags;
 import com.android.launcher3.LauncherAppState;
+import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
+import app.lawnchair.preferences2.PreferenceManager2;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.logging.StatsLogManager;
@@ -76,6 +78,8 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
     private final AllAppsFastScrollHelper mFastScrollHelper;
     private int mCumulativeVerticalScroll;
     private ConstraintLayout mLetterList;
+    private List<String> mLetterSections;
+    private boolean mLetterRailPending;
 
     public AlphabeticalAppsList<?> mApps;
 
@@ -237,6 +241,22 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
     }
 
     @Override
+    protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        super.onLayout(changed, l, t, r, b);
+        // Mero Launcher: the letter rail is on screen as soon as the drawer is open. It is built
+        // after the layout pass, because it lives in a sibling view.
+        if (Flags.letterFastScroller() && mApps != null && !mLetterRailPending) {
+            mLetterRailPending = true;
+            post(() -> {
+                mLetterRailPending = false;
+                if (mApps != null) {
+                    setLettersToScrollLayout(mApps.getFastScrollerSections());
+                }
+            });
+        }
+    }
+
+    @Override
     public void onFastScrollCompleted() {
         super.onFastScrollCompleted();
         mFastScrollHelper.onFastScrollCompleted();
@@ -364,12 +384,29 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
         if (fastScrollSections.isEmpty()) {
             return;
         }
-        if (mLetterList != null) {
-            mLetterList.removeAllViews();
-        }
         Context context = getContext();
         ActivityAllAppsContainerView<?> allAppsContainerView =
                 ActivityContext.lookupContext(context).getAppsView();
+        // Mero Launcher: the letter rail belongs to the alphabetical sections, so it is only
+        // shown while those headers are on, and not over search results.
+        if (allAppsContainerView.isSearching()
+                || !PreferenceCacheExtensionsKt.firstCached(
+                        PreferenceManager2.getInstance(context).getDrawerSections())) {
+            if (mLetterList != null) {
+                mLetterList.setVisibility(INVISIBLE);
+            }
+            return;
+        }
+        // Rebuilding the rail on every scroll would make it flicker, so it is only rebuilt when
+        // the sections themselves changed.
+        if (mLetterList != null && !letterSectionsChanged(fastScrollSections)) {
+            mLetterList.setVisibility(VISIBLE);
+            mLetterList.setAlpha(1);
+            return;
+        }
+        if (mLetterList != null) {
+            mLetterList.removeAllViews();
+        }
         mLetterList = allAppsContainerView.getFastScrollerLetterList();
         mLetterList.setPadding(0, getScrollBarTop(), 0, getScrollBarMarginBottom());
         List<LetterListTextView> textViews = new ArrayList<>();
@@ -397,8 +434,24 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
         mLetterList.addView(lastLetterListTextView);
         constraintTextViewsVertically(mLetterList, textViews);
         mLetterList.setVisibility(VISIBLE);
-        // Set the alpha to 0 to avoid the letter list being shown when it shouldn't be.
-        mLetterList.setAlpha(0);
+        // Mero Launcher: the alphabet stays on screen while the drawer is open.
+        mLetterList.setAlpha(1);
+    }
+
+    /**
+     * Mero Launcher: true when the sections the rail would show differ from the ones it shows now.
+     */
+    private boolean letterSectionsChanged(
+            List<AlphabeticalAppsList.FastScrollSectionInfo> fastScrollSections) {
+        List<String> names = new ArrayList<>(fastScrollSections.size());
+        for (AlphabeticalAppsList.FastScrollSectionInfo info : fastScrollSections) {
+            names.add(info.sectionName.toString());
+        }
+        if (names.equals(mLetterSections)) {
+            return false;
+        }
+        mLetterSections = names;
+        return true;
     }
 
     private void constraintTextViewsVertically(ConstraintLayout constraintLayout,

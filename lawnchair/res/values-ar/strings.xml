@@ -56,4 +56,12 @@
     <string name="qsb_button_gemini_unavailable">جيميني غير مثبّت ولا يوجد مساعد افتراضي</string>
     <string name="notification_dots_auto_title">اللون من أيقونة التطبيق</string>
     <string name="notification_dots_auto_description">لم يتم اختيار لون، لذلك تأخذ كل نقطة لونًا من أيقونة تطبيقها وتبقى ظاهرة على خلفية الدرج. اختر لونًا من الأعلى لاستخدام لون واحد لكل التطبيقات.</string>
+    <string name="smartspace_layout_label">الحجم والعناصر</string>
+    <string name="smartspace_size_label">الحجم</string>
+    <string name="smartspace_size_small">صغير</string>
+    <string name="smartspace_size_normal">عادي</string>
+    <string name="smartspace_size_large">كبير</string>
+    <string name="smartspace_size_extra_large">كبير جدًا</string>
+    <string name="smartspace_show_all_items_label">إظهار كل العناصر</string>
+    <string name="smartspace_show_all_items_description">اعرض كل عنصر مفعّل جنبًا إلى جنب، بدلًا من عنصر واحد في كل مرة مع السحب</string>
 </resources>

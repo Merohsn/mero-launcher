@@ -74,6 +74,10 @@ class LawnQsbLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
                             getSearchProvider(context, searchProviderPref)
                         }
                         val themed by prefs2.themedHotseatQsb.asState()
+                        val showMic by prefs2.qsbShowMic.asState()
+                        val showLens by prefs2.qsbShowLens.asState()
+                        val showGemini by prefs2.qsbShowGemini.asState()
+                        val showDrawerSearch by prefs2.qsbShowDrawerSearch.asState()
 
                         val supportsLens = searchProvider == Google || searchProvider == PixelSearch
                         val voiceIntent = remember(searchProvider, context) {
@@ -82,12 +86,15 @@ class LawnQsbLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
                         val lensIntent = remember(supportsLens, context) {
                             if (supportsLens) getLensIntent(context) else null
                         }
+                        val geminiIntent = remember(context) { QsbButtons.geminiIntent(context) }
 
                         val state = rememberHotseatQsbState(
                             searchProvider = searchProvider,
                             themed = themed,
-                            showMic = voiceIntent != null,
-                            showLens = lensIntent != null,
+                            showMic = showMic && voiceIntent != null,
+                            showLens = showLens && lensIntent != null,
+                            showGemini = showGemini && geminiIntent != null,
+                            showDrawerSearch = showDrawerSearch,
                         )
 
                         val style = buildQsbStyle(
@@ -122,6 +129,14 @@ class LawnQsbLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
                                     when (id) {
                                         QsbIconId.MIC -> voiceIntent?.let { context.startActivity(it) }
                                         QsbIconId.LENS -> lensIntent?.let { context.startActivity(it) }
+                                        QsbIconId.GEMINI -> geminiIntent?.let { context.startActivity(it) }
+                                        QsbIconId.DRAWER_SEARCH -> {
+                                            val launcher = context.launcher
+                                            val searchUiManager = launcher.appsView.searchUiManager
+                                            searchUiManager.setDirectFocus(true)
+                                            searchUiManager.editText?.showKeyboard()
+                                            launcher.animateToAllApps()
+                                        }
                                         else -> null
                                     }
                                 }

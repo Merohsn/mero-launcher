@@ -1139,4 +1139,13 @@
     <string name="mero_color_sky">Sky</string>
     <string name="mero_color_blush">Blush</string>
     <string name="mero_color_sand">Sand</string>
+    <!-- Mero Launcher: buttons on the dock search bar -->
+    <string name="qsb_buttons_label">Search bar buttons</string>
+    <string name="qsb_button_mic">Microphone</string>
+    <string name="qsb_button_lens">Google Lens</string>
+    <string name="qsb_button_gemini">Gemini</string>
+    <string name="qsb_button_drawer_search">Drawer search</string>
+    <string name="qsb_button_mic_unavailable">Not available with this search provider</string>
+    <string name="qsb_button_lens_unavailable">Google Lens is not installed</string>
+    <string name="qsb_button_gemini_unavailable">Gemini is not installed and no assistant is set</string>
 </resources>

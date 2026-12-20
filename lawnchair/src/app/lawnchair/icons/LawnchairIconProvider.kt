@@ -23,6 +23,7 @@ import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.UserHandle
 import android.os.UserManager
+import android.provider.Settings
 import android.util.ArrayMap
 import android.util.Log
 import androidx.core.content.getSystemService
@@ -65,6 +66,16 @@ class LawnchairIconProvider @Inject constructor(
 
     private val iconPackProvider = IconPackProvider.INSTANCE.get(context)
     private val overrideRepo = IconOverrideRepository.INSTANCE.get(context)
+
+    /**
+     * Mero Launcher: the system Settings app, whatever package the device ships it in, so its
+     * drawer and home screen entry can carry the launcher's own settings mark.
+     */
+    private val meroSettingsPackage: String? by lazy {
+        context.packageManager
+            .resolveActivity(Intent(Settings.ACTION_SETTINGS), 0)
+            ?.activityInfo?.packageName
+    }
 
     private val iconPack
         get() = iconPackProvider.getIconPack(iconPackPref.get())?.apply { loadBlocking() }
@@ -158,6 +169,12 @@ class LawnchairIconProvider @Inject constructor(
         val iconPackIcon = iconPackEntry?.let { iconPackProvider.getDrawable(it, iconDpi, user) }
         val systemIcon = super.getIcon(info, appInfo, iconDpi)
         val baseIcon = iconPackIcon ?: systemIcon
+
+        // Mero Launcher: the Settings entry uses the mark derived from the launcher icon. A custom
+        // icon picked for it, or an icon pack that has one, still wins over this.
+        if (iconPackIcon == null && packageName == meroSettingsPackage) {
+            context.getDrawable(R.mipmap.ic_settings)?.let { return it }
+        }
 
         if (prefs.forceIconMonochrome.get() && baseIcon !is ClockDrawableWrapper) {
             return iconPackIcon?.let {

@@ -67,34 +67,9 @@ fun About(
     modifier: Modifier = Modifier,
     viewModel: AboutViewModel = viewModel(),
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    val sheetState = rememberModalBottomSheetState(true)
-    var openBottomSheet by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-
     val prefs: PreferenceManager = PreferenceManager.getInstance(context)
-
-    if (openBottomSheet) {
-        val updateState = uiState.updateState
-        if (updateState is UpdateState.Available) {
-            ChangesDialog(
-                changelogState = updateState.changelogState,
-                onDismiss = {
-                    scope.launch {
-                        sheetState.hide()
-                    }.invokeOnCompletion {
-                        openBottomSheet = false
-                    }
-                },
-                onDownload = {
-                    viewModel.downloadUpdate()
-                },
-                sheetState = sheetState,
-            )
-        }
-    }
 
     PreferenceLayoutLazyColumn(
         label = stringResource(id = R.string.about_label),
@@ -150,7 +125,7 @@ fun About(
                             onClick = {},
                             onLongClick = {
                                 val commitUrl =
-                                    "https://github.com/LawnchairLauncher/lawnchair/commit/${BuildConfig.COMMIT_HASH}"
+                                    "https://github.com/Merohsn/mero-launcher/commit/${BuildConfig.COMMIT_HASH}"
                                 context.startActivity(Intent(Intent.ACTION_VIEW, commitUrl.toUri()))
                             },
                         ),
@@ -159,26 +134,6 @@ fun About(
         }
         item {
             Spacer(modifier = Modifier.height(8.dp))
-        }
-        item {
-            UpdateSection(
-                updateState = uiState.updateState,
-                onInstall = {
-                    viewModel.installUpdate(it)
-                },
-                onForceInstall = {
-                    viewModel.installUpdate(it, forceInstall = true)
-                },
-                onViewChanges = {
-                    openBottomSheet = true
-                    scope.launch {
-                        sheetState.show()
-                    }
-                },
-                onDismissMajorUpdate = {
-                    viewModel.resetToDownloaded(it)
-                },
-            )
         }
         item {
             Spacer(modifier = Modifier.requiredHeight(16.dp))
@@ -224,7 +179,7 @@ fun About(
         item {
             PreferenceGroupItem(
                 cutTop = true,
-                cutBottom = true,
+                cutBottom = false,
             ) {
                 ClickablePreference(
                     label = stringResource(id = R.string.based_on_lawnchair),
@@ -237,29 +192,8 @@ fun About(
                 )
             }
         }
-        item {
-            Spacer(Modifier.height(3.dp))
-        }
-        item {
-            PreferenceGroupItem(
-                cutTop = true,
-                cutBottom = false,
-            ) {
-                ClickablePreference(
-                    label = stringResource(id = R.string.privacy_policy),
-                    onClick = {
-                        val webpage = PRIVACY_POLICY.toUri()
-                        val intent = Intent(Intent.ACTION_VIEW, webpage)
-                        if (intent.resolveActivity(context.packageManager) != null) {
-                            context.startActivity(intent)
-                        }
-                    },
-                )
-            }
-        }
     }
 }
 
-private const val PRIVACY_POLICY = "https://lawnchair.app/privacy_policy"
 private const val DEVELOPER_EMAIL = "mailto:amrhassan23@yahoo.com"
 private const val LAWNCHAIR_SOURCE = "https://github.com/LawnchairLauncher/lawnchair"

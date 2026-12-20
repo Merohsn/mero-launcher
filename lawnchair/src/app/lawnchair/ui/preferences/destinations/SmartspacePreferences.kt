@@ -122,6 +122,7 @@ private fun LawnchairSmartspaceSettings(
     smartspaceProvider: SmartspaceProvider,
     modifier: Modifier = Modifier,
 ) {
+    val prefs2 = preferenceManager2()
     Column(
         modifier = modifier,
     ) {
@@ -142,6 +143,35 @@ private fun LawnchairSmartspaceSettings(
                 }
         }
         SmartspaceDateAndTimePreferences()
+        PreferenceGroup(
+            heading = stringResource(id = R.string.smartspace_layout_label),
+            modifier = Modifier.padding(top = 8.dp),
+        ) {
+            val sizeAdapter = prefs2.smartspaceSizeFactor.getAdapter()
+            val sizeEntries = remember {
+                listOf(
+                    0.9f to R.string.smartspace_size_small,
+                    1.0f to R.string.smartspace_size_normal,
+                    1.2f to R.string.smartspace_size_large,
+                    1.45f to R.string.smartspace_size_extra_large,
+                ).map { (value, label) ->
+                    ListPreferenceEntry<Float>(
+                        value = value,
+                        label = { stringResource(id = label) },
+                    )
+                }
+            }
+            ListPreference(
+                adapter = sizeAdapter,
+                entries = sizeEntries,
+                label = stringResource(id = R.string.smartspace_size_label),
+            )
+            SwitchPreference(
+                adapter = prefs2.smartspaceShowAllItems.getAdapter(),
+                label = stringResource(id = R.string.smartspace_show_all_items_label),
+                description = stringResource(id = R.string.smartspace_show_all_items_description),
+            )
+        }
     }
 }
 

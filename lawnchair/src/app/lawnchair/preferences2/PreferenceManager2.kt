@@ -731,6 +731,20 @@ class PreferenceManager2 @Inject constructor(
         onSet = { reloadHelper.restart() },
     )
 
+    /** How much of its cell the at a glance strip fills: 1.0 is the stock size. */
+    val smartspaceSizeFactor = preference(
+        key = floatPreferencesKey(name = "smartspace_size_factor"),
+        defaultValue = 1.2f,
+        onSet = { reloadHelper.recreate() },
+    )
+
+    /** Show every item the strip has instead of one card at a time. */
+    val smartspaceShowAllItems = preference(
+        key = booleanPreferencesKey(name = "smartspace_show_all_items"),
+        defaultValue = true,
+        onSet = { reloadHelper.recreate() },
+    )
+
     val twoLineAllApps = preference(
         key = booleanPreferencesKey(name = "two_line_all_apps"),
         defaultValue = context.resources.getBoolean(R.bool.config_default_enable_two_line_allapps),

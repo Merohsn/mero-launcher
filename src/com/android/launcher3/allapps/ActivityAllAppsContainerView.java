@@ -1488,7 +1488,14 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     void onAlphabetRailVisibilityChanged() {
         applyAdapterSideAndBottomPaddings(mActivityContext.getDeviceProfile());
         if (mHeader != null) {
-            mHeader.setInsets(mInsets);
+            // This runs from the list's scroll callback, so re-padding the header here would lay
+            // the drawer out in the middle of a scroll pass and leave the header and the list
+            // with heights from different passes. Posting it keeps the two in step.
+            post(() -> {
+                if (mHeader != null) {
+                    mHeader.setInsets(mInsets);
+                }
+            });
         }
     }
 

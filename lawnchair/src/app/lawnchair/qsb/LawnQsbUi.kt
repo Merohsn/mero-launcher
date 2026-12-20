@@ -62,6 +62,8 @@ enum class QsbIconId {
     SEARCH,
     MIC,
     LENS,
+    GEMINI,
+    DRAWER_SEARCH,
     CLEAR,
 }
 
@@ -183,12 +185,19 @@ fun rememberHotseatQsbState(
     themed: Boolean,
     showMic: Boolean,
     showLens: Boolean,
+    showGemini: Boolean = false,
+    showDrawerSearch: Boolean = false,
 ): QsbState {
     val searchLabel = stringResource(R.string.label_search)
     val voiceSearchLabel = stringResource(R.string.label_voice_search)
     val lensLabel = stringResource(R.string.label_lens)
+    val geminiLabel = stringResource(R.string.qsb_button_gemini)
+    val drawerSearchLabel = stringResource(R.string.qsb_button_drawer_search)
 
-    return remember(searchProvider, themed, showMic, showLens, searchLabel, voiceSearchLabel, lensLabel) {
+    return remember(
+        searchProvider, themed, showMic, showLens, showGemini, showDrawerSearch,
+        searchLabel, voiceSearchLabel, lensLabel, geminiLabel, drawerSearchLabel,
+    ) {
         val iconRes = if (themed) searchProvider.themedIcon else searchProvider.icon
         val isGoogleProvider = searchProvider == Google || searchProvider == GoogleGo || searchProvider == PixelSearch
 
@@ -202,6 +211,22 @@ fun rememberHotseatQsbState(
                 contentDescription = searchLabel,
             ),
             endIcons = listOf(
+                QsbIconState(
+                    id = QsbIconId.DRAWER_SEARCH,
+                    resId = R.drawable.ic_qsb_search,
+                    themed = true,
+                    method = ThemingMethod.TINT,
+                    contentDescription = drawerSearchLabel,
+                    visible = showDrawerSearch,
+                ),
+                QsbIconState(
+                    id = QsbIconId.GEMINI,
+                    resId = R.drawable.ic_qsb_gemini,
+                    themed = true,
+                    method = ThemingMethod.TINT,
+                    contentDescription = geminiLabel,
+                    visible = showGemini,
+                ),
                 QsbIconState(
                     id = QsbIconId.MIC,
                     resId = if (isGoogleProvider) R.drawable.ic_mic_color else R.drawable.ic_mic_flat,

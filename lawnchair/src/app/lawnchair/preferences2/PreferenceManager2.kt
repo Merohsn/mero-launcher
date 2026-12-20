@@ -313,6 +313,28 @@ class PreferenceManager2 @Inject constructor(
         defaultValue = context.resources.getBoolean(R.bool.config_default_themed_hotseat_qsb),
     )
 
+    // Mero Launcher: which buttons the dock search bar carries. The defaults are the buttons the
+    // bar already had, so nothing moves until the user changes them.
+    val qsbShowMic = preference(
+        key = booleanPreferencesKey(name = "qsb_show_mic"),
+        defaultValue = true,
+    )
+
+    val qsbShowLens = preference(
+        key = booleanPreferencesKey(name = "qsb_show_lens"),
+        defaultValue = true,
+    )
+
+    val qsbShowGemini = preference(
+        key = booleanPreferencesKey(name = "qsb_show_gemini"),
+        defaultValue = false,
+    )
+
+    val qsbShowDrawerSearch = preference(
+        key = booleanPreferencesKey(name = "qsb_show_drawer_search"),
+        defaultValue = false,
+    )
+
     val isHotseatEnabled = preference(
         key = booleanPreferencesKey(name = "pref_show_hotseat"),
         defaultValue = context.resources.getBoolean(R.bool.config_default_show_hotseat),

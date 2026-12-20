@@ -53,6 +53,7 @@ import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import app.lawnchair.ui.preferences.navigation.DockSearchProvider
 import app.lawnchair.ui.theme.isSelectedThemeDark
 import app.lawnchair.ui.theme.preferenceGroupColor
+import app.lawnchair.qsb.QsbButtons
 import com.android.launcher3.R
 
 @Composable
@@ -70,6 +71,17 @@ fun DockSearchPreference(
     val qsbHotseatStrokeWidth = prefs.hotseatQsbStrokeWidth.getAdapter()
     val strokeColorStyleAdapter = prefs2.strokeColorStyle.getAdapter()
     val hotseatQsbProviderAdapter by prefs2.hotseatQsbProvider.getAdapter()
+
+    val context = LocalContext.current
+    val micAvailable = remember(hotseatQsbProviderAdapter) {
+        LawnQsbLayout.getVoiceIntent(hotseatQsbProviderAdapter, context) != null
+    }
+    val lensAvailable = remember(hotseatQsbProviderAdapter) {
+        hotseatQsbProviderAdapter == Google || hotseatQsbProviderAdapter == PixelSearch
+            ? LawnQsbLayout.getLensIntent(context) != null
+            : false
+    }
+    val geminiAvailable = remember { QsbButtons.geminiIntent(context) != null }
 
     Crossfade(isHotseatEnabled.state.value, label = "transition", modifier = modifier) { hotseatEnabled ->
         val isLawnchairHotseat = hotseatModeAdapter.state.value == LawnchairHotseat
@@ -138,6 +150,44 @@ fun DockSearchPreference(
                             if (qsbHotseatStrokeWidth.state.value > 0f) {
                                 ColorPreference(preference = prefs2.strokeColorStyle)
                             }
+                        }
+                        PreferenceGroup(
+                            heading = stringResource(R.string.qsb_buttons_label),
+                        ) {
+                            SwitchPreference(
+                                adapter = prefs2.qsbShowMic.getAdapter(),
+                                label = stringResource(R.string.qsb_button_mic),
+                                description = if (micAvailable) {
+                                    null
+                                } else {
+                                    stringResource(R.string.qsb_button_mic_unavailable)
+                                },
+                                enabled = micAvailable,
+                            )
+                            SwitchPreference(
+                                adapter = prefs2.qsbShowLens.getAdapter(),
+                                label = stringResource(R.string.qsb_button_lens),
+                                description = if (lensAvailable) {
+                                    null
+                                } else {
+                                    stringResource(R.string.qsb_button_lens_unavailable)
+                                },
+                                enabled = lensAvailable,
+                            )
+                            SwitchPreference(
+                                adapter = prefs2.qsbShowGemini.getAdapter(),
+                                label = stringResource(R.string.qsb_button_gemini),
+                                description = if (geminiAvailable) {
+                                    null
+                                } else {
+                                    stringResource(R.string.qsb_button_gemini_unavailable)
+                                },
+                                enabled = geminiAvailable,
+                            )
+                            SwitchPreference(
+                                adapter = prefs2.qsbShowDrawerSearch.getAdapter(),
+                                label = stringResource(R.string.qsb_button_drawer_search),
+                            )
                         }
                     }
                 }

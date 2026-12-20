@@ -35,6 +35,7 @@ import android.view.View.OnLongClickListener;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.RelativeLayout;
+import android.util.TypedValue;
 import android.widget.TextView;
 
 import app.lawnchair.util.LawnchairUtilsKt;
@@ -43,6 +44,8 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.android.launcher3.BubbleTextView;
+import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
+import app.lawnchair.preferences2.PreferenceManager2;
 import com.android.launcher3.R;
 import com.android.launcher3.allapps.search.SearchAdapterProvider;
 import com.android.launcher3.folder.FolderIcon;
@@ -372,6 +375,13 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                 sectionHeader.setText(mApps.getAdapterItems().get(position).sectionName);
                 // Mero Launcher: keep the letter header readable on any drawer background colour.
                 LawnchairUtilsKt.overrideAllAppsTextColor(sectionHeader);
+                // Mero Launcher: the header follows the drawer's label size setting.
+                sectionHeader.setTextSize(TypedValue.COMPLEX_UNIT_PX,
+                        sectionHeader.getResources().getDimensionPixelSize(
+                                R.dimen.all_apps_section_header_text_size)
+                                * PreferenceCacheExtensionsKt.firstCached(
+                                        PreferenceManager2.getInstance(mActivityContext)
+                                                .getDrawerIconLabelSizeFactor()));
                 break;
             }
             case VIEW_TYPE_BOTTOM_VIEW_TO_SCROLL_TO:

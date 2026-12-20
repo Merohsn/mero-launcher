@@ -50,14 +50,6 @@ class AboutViewModel(
             )
         }
 
-        viewModelScope.launch(Dispatchers.Default) {
-            val activeContributors = fetchActiveContributors()
-            val updatedCoreTeam = uiState.value.coreTeam.map { member ->
-                val status = if (member.githubUsername != null && activeContributors.contains(member.githubUsername.lowercase())) ContributorStatus.Active else ContributorStatus.Idle
-                member.copy(status = status)
-            }
-            uiState.update { it.copy(coreTeam = updatedCoreTeam) }
-        }
 
         // Check if the build variant is Nightly
         // AND check if user has enabled auto updater (available to Nightly variant)
@@ -82,14 +74,6 @@ class AboutViewModel(
 
     fun resetToDownloaded(file: File) {
         nightlyBuildsRepository.resetToDownloaded(file)
-    }
-
-    private suspend fun fetchActiveContributors(): Set<String> {
-        return runCatching {
-            nightlyBuildsRepository.api.getRepositoryEvents("LawnchairLauncher", "lawnchair")
-                .map { it.actor.login.lowercase() }
-                .toSet()
-        }.getOrDefault(emptySet())
     }
 
     companion object {

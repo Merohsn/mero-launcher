@@ -39,6 +39,8 @@ import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.LocalNavController
 import app.lawnchair.ui.preferences.components.GridOverridesPreview
 import app.lawnchair.ui.preferences.components.controls.SliderPreference
+import app.lawnchair.ui.preferences.components.controls.WarningPreference
+import app.lawnchair.ui.preferences.components.layout.ExpandAndShrink
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
@@ -84,7 +86,7 @@ fun HomeScreenGridPreferences(
             }
         }
 
-        val maxGridSize = if (increaseMaxGridSize.state.value) 20 else 10
+        val maxGridSize = if (increaseMaxGridSize.state.value) 24 else 14
 
         BoxWithConstraints(
             modifier = Modifier
@@ -208,6 +210,14 @@ fun HomeScreenGridPreferences(
                                 )
                             }
                         }
+                    }
+
+                    ExpandAndShrink(
+                        visible = columns.intValue > 12 || rows.intValue > 14,
+                    ) {
+                        WarningPreference(
+                            text = stringResource(id = R.string.grid_size_warning),
+                        )
                     }
 
                     val navController = LocalNavController.current

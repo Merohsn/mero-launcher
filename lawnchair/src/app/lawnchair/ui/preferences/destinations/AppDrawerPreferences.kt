@@ -122,13 +122,13 @@ fun AppDrawerPreferences(
                     label = stringResource(id = R.string.state_folded, stringResource(id = R.string.app_drawer_columns)),
                     adapter = drawerColumnsAdapter,
                     step = 1,
-                    valueRange = 3..10,
+                    valueRange = 3..14,
                 )
                 SliderPreference(
                     label = stringResource(id = R.string.state_unfolded, stringResource(id = R.string.app_drawer_columns)),
                     adapter = drawerColumnsUnfoldedAdapter,
                     step = 1,
-                    valueRange = 3..10,
+                    valueRange = 3..14,
                 )
                 ExpandAndShrink(
                     visible = drawerColumnsAdapter.state.value > drawerColumnsUnfoldedAdapter.state.value,
@@ -142,7 +142,7 @@ fun AppDrawerPreferences(
                     label = stringResource(id = R.string.app_drawer_columns),
                     adapter = drawerColumnsAdapter,
                     step = 1,
-                    valueRange = 3..10,
+                    valueRange = 3..14,
                 )
             }
             SliderPreference(
@@ -166,16 +166,30 @@ fun AppDrawerPreferences(
                 step = 0.05F,
                 showAsPercentage = true,
             )
+            ExpandAndShrink(
+                visible = drawerColumnsAdapter.state.value > 12 ||
+                    drawerColumnsUnfoldedAdapter.state.value > 12,
+            ) {
+                WarningPreference(
+                    text = stringResource(id = R.string.grid_size_warning),
+                )
+            }
         }
         val showDrawerLabels = prefs2.showIconLabelsInDrawer.getAdapter()
+        val drawerIconSizeAdapter = prefs2.drawerIconSizeFactor.getAdapter()
         PreferenceGroup(heading = stringResource(id = R.string.icons)) {
             SliderPreference(
                 label = stringResource(id = R.string.icon_sizes),
-                adapter = prefs2.drawerIconSizeFactor.getAdapter(),
+                adapter = drawerIconSizeAdapter,
                 step = 0.1f,
-                valueRange = 0.5F..1.5F,
+                valueRange = 0.5F..2.0F,
                 showAsPercentage = true,
             )
+            ExpandAndShrink(visible = drawerIconSizeAdapter.state.value > 1.7) {
+                WarningPreference(
+                    text = stringResource(id = R.string.icon_size_warning),
+                )
+            }
             SwitchPreference(
                 adapter = showDrawerLabels,
                 label = stringResource(id = R.string.show_labels),

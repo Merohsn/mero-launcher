@@ -244,7 +244,7 @@
     <string name="smartspace_calendar_description">Allow showing date in non-Gregorian calendar systems</string>
 
     <string name="workspace_increase_max_grid_size_label">Increase maximum grid size limit</string>
-    <string name="workspace_increase_max_grid_size_description">Increase maximum allowed home screen grid size from 10 &#xd7; 10 to 20 &#xd7; 20</string>
+    <string name="workspace_increase_max_grid_size_description">Increase maximum allowed home screen grid size from 14 &#xd7; 14 to 24 &#xd7; 24</string>
 
     <string name="always_use_default_home_page_label">Always use default home page</string>
     <string name="always_use_default_home_page_description">Open the default home page on launch, when swiping up on a home screen page, and when returning from other apps</string>
@@ -1115,4 +1115,6 @@
     <string name="developer_name">Amr Hassan</string>
     <string name="developer_contact">amrhassan23@yahoo.com · @AmrHassanESL</string>
     <string name="based_on_lawnchair">Based on Lawnchair, Apache License 2.0</string>
+    <string name="grid_size_warning">This grid is very dense. Icons and labels may overlap or be cut off on this screen.</string>
+    <string name="icon_size_warning">Icons this large can overlap their labels and the icons beside them.</string>
 </resources>

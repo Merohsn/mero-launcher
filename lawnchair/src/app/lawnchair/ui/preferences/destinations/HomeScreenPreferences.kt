@@ -44,6 +44,7 @@ import app.lawnchair.ui.preferences.components.controls.ClickablePreference
 import app.lawnchair.ui.preferences.components.controls.ListPreference
 import app.lawnchair.ui.preferences.components.controls.SliderPreference
 import app.lawnchair.ui.preferences.components.controls.SwitchPreference
+import app.lawnchair.ui.preferences.components.controls.WarningPreference
 import app.lawnchair.ui.preferences.components.layout.ExpandAndShrink
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
@@ -227,14 +228,20 @@ fun HomeScreenPreferences(
             }
         }
         val homeScreenLabelsAdapter = prefs2.showIconLabelsOnHomeScreen.getAdapter()
+        val homeIconSizeAdapter = prefs2.homeIconSizeFactor.getAdapter()
         PreferenceGroup(heading = stringResource(id = R.string.icons)) {
             SliderPreference(
                 label = stringResource(id = R.string.icon_sizes),
-                adapter = prefs2.homeIconSizeFactor.getAdapter(),
+                adapter = homeIconSizeAdapter,
                 step = 0.1f,
-                valueRange = 0.5F..1.5F,
+                valueRange = 0.5F..2.0F,
                 showAsPercentage = true,
             )
+            ExpandAndShrink(visible = homeIconSizeAdapter.state.value > 1.7) {
+                WarningPreference(
+                    text = stringResource(id = R.string.icon_size_warning),
+                )
+            }
             SwitchPreference(
                 adapter = homeScreenLabelsAdapter,
                 label = stringResource(id = R.string.show_labels),

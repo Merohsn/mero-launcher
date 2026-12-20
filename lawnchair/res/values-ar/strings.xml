@@ -21,4 +21,6 @@
     <string name="developer_name">عمرو حسن</string>
     <string name="developer_contact">amrhassan23@yahoo.com · @AmrHassanESL</string>
     <string name="based_on_lawnchair">مبني على Lawnchair بموجب رخصة أباتشي 2.0</string>
+    <string name="grid_size_warning">هذه الشبكة كثيفة جدًا. قد تتداخل الأيقونات والنصوص أو تُقطع على هذه الشاشة.</string>
+    <string name="icon_size_warning">الأيقونات بهذا الحجم قد تتداخل مع نصوصها والأيقونات المجاورة.</string>
 </resources>

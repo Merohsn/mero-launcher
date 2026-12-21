@@ -495,13 +495,21 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
         // Mero Launcher: draw a letter header at the start of each alphabetical section
         boolean showSectionHeaders = PreferenceCacheExtensionsKt.firstCached(
                 PreferenceManager2.getInstance(mActivityContext).getDrawerSections());
+        // Mero Launcher: sections holding one or two apps can join the section before them, so a
+        // single app does not get a letter header of its own.
+        boolean mergeSmallSections = showSectionHeaders && PreferenceCacheExtensionsKt.firstCached(
+                PreferenceManager2.getInstance(mActivityContext).getDrawerMergeSmallSections());
+        String[] groupNames = mergeSmallSections ? groupSectionNames(appList) : null;
+        String lastRunName = null;
         for (int i = 0; i < appList.size(); i++) {
             AppInfo info = appList.get(i);
             String sectionName = info.sectionName;
-            boolean isNewSection = !sectionName.equals(lastSectionName);
+            String groupName = groupNames == null ? sectionName : groupNames[i];
+            boolean isNewRun = !sectionName.equals(lastRunName);
+            boolean isNewSection = !groupName.equals(lastSectionName);
             int sectionStart = position;
             if (isNewSection && showSectionHeaders) {
-                mAdapterItems.add(AdapterItem.asSectionHeader(sectionName));
+                mAdapterItems.add(AdapterItem.asSectionHeader(groupName));
                 position++;
             }
             // Apply decorator to private apps.
@@ -513,22 +521,52 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
                 mAdapterItems.add(AdapterItem.asApp(info));
             }
 
-            // Create a new section if the section names do not match
-            if (isNewSection) {
+            // The letter rail keeps every letter, even one whose apps were folded into the
+            // section above, so it still jumps to where those apps are drawn.
+            if (isNewRun) {
                 Log.d(TAG, "addAppsWithSections: adding sectionName: " + sectionName
                     + " with appInfoTitle: " + info.title);
-                lastSectionName = sectionName;
+                lastRunName = sectionName;
                 boolean usePrivateAppScrollerBadge = !Flags.letterFastScroller() && hasPrivateApps;
                 FastScrollSectionInfo sectionInfo = new FastScrollSectionInfo(
                         usePrivateAppScrollerBadge ?
                                 mPrivateProfileAppScrollerBadge : sectionName, sectionStart);
                 mFastScrollerSections.add(sectionInfo);
             }
+            if (isNewSection) {
+                lastSectionName = groupName;
+            }
             position++;
         }
         return position;
     }
 
+
+    /**
+     * Mero Launcher: the name of the section each app is drawn under, with a section of one or
+     * two apps folded into the section before it. A list that opens with a small section keeps it,
+     * since there is nothing before it to join.
+     */
+    private static String[] groupSectionNames(List<AppInfo> appList) {
+        final int smallSectionSize = 2;
+        String[] names = new String[appList.size()];
+        String current = null;
+        int i = 0;
+        while (i < appList.size()) {
+            int runStart = i;
+            String runName = appList.get(i).sectionName;
+            while (i < appList.size() && runName.equals(appList.get(i).sectionName)) {
+                i++;
+            }
+            if (current == null || i - runStart > smallSectionSize) {
+                current = runName;
+            }
+            for (int k = runStart; k < i; k++) {
+                names[k] = current;
+            }
+        }
+        return names;
+    }
 
     /**
      * Checks if the provided list of apps are from the work/private profile.

@@ -171,6 +171,16 @@ fun AppDrawerPreferences(
                 description = stringResource(id = R.string.drawer_sections_description),
                 adapter = prefs2.drawerSections.getAdapter(),
             )
+            val drawerSectionsAdapter = prefs2.drawerSections.getAdapter()
+            ExpandAndShrink(visible = drawerSectionsAdapter.state.value) {
+                SwitchPreference(
+                    label = stringResource(id = R.string.drawer_merge_small_sections_label),
+                    description = stringResource(
+                        id = R.string.drawer_merge_small_sections_description,
+                    ),
+                    adapter = prefs2.drawerMergeSmallSections.getAdapter(),
+                )
+            }
             ExpandAndShrink(
                 visible = drawerColumnsAdapter.state.value > 12 ||
                     drawerColumnsUnfoldedAdapter.state.value > 12,

@@ -7,6 +7,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import androidx.core.graphics.ColorUtils
 import app.lawnchair.wallpaper.WallpaperColorsCompat.Companion.HINT_SUPPORTS_DARK_TEXT
 import app.lawnchair.wallpaper.WallpaperColorsCompat.Companion.HINT_SUPPORTS_DARK_THEME
 
@@ -40,7 +41,16 @@ internal class WallpaperManagerCompatVS(context: Context) : WallpaperManagerComp
             // One UI returns no WallpaperColors to third-party apps, which made every
             // wallpaper-based color setting silently fall back to the default blue.
             // Samsung still exposes the seed it computed for the current wallpaper.
-            this.wallpaperColors = getSamsungSeedColor()?.let { WallpaperColorsCompat(it, 0) }
+            this.wallpaperColors = getSamsungSeedColor()?.let { seed ->
+                // The seed is a colour we can measure, so it still answers whether dark text
+                // reads over this wallpaper even though the platform gave us no colours.
+                val hints = if (ColorUtils.calculateLuminance(seed) > 0.5) {
+                    HINT_SUPPORTS_DARK_TEXT
+                } else {
+                    0
+                }
+                WallpaperColorsCompat(seed, hints)
+            }
             return
         }
         val platformHints = wallpaperManager

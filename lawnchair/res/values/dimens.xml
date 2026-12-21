@@ -41,7 +41,10 @@
     <dimen name="qsb_margin_top_adjusting">20dp</dimen>
     <dimen name="qsb_min_width_with_mic">124dp</dimen>
     <dimen name="qsb_shadow_margin">6dp</dimen>
-    <dimen name="qsb_widget_height">64dp</dimen>
+    <!-- Mero Launcher: the search pill is 4dp taller, as the June 2026 Pixel Launcher change made
+         it. The Lens, voice and shortcut icons fill the height inside their padding, so they grow
+         with it: 32dp to 36dp. -->
+    <dimen name="qsb_widget_height">68dp</dimen>
     <dimen name="qsb_icon_width">56dp</dimen>
     <dimen name="search_widget_top_shift">16dp</dimen>
     <dimen name="search_widget_hotseat_height">56dp</dimen>

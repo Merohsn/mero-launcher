@@ -350,12 +350,12 @@ class PreferenceManager2 @Inject constructor(
     )
 
     /**
-     * Whether a tap on the dock search bar, and the Search gesture, hand off to the search app
-     * instead of opening the launcher's own search page. Off by default: the launcher's own
-     * search page is what a tap should do, and handing off is the explicit choice.
+     * Whether a tap on the dock search bar, and the Search gesture, open the launcher's own
+     * search page instead of the search provider's search page. Off by default: a tap opens the
+     * provider's search page, with the field ready, which is what the bar is for.
      */
-    val openSearchAppOnTap = preference(
-        key = booleanPreferencesKey(name = "open_search_app_on_tap"),
+    val useLauncherSearchOnTap = preference(
+        key = booleanPreferencesKey(name = "use_launcher_search_on_tap"),
         defaultValue = false,
     )
 

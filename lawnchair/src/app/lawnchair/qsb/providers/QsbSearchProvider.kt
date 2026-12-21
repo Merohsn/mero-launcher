@@ -7,6 +7,8 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import app.lawnchair.LawnchairLauncher
+import app.lawnchair.openSearchPage
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.qsb.LawnQsbLayout
 import app.lawnchair.qsb.ThemingMethod
@@ -36,6 +38,27 @@ sealed class QsbSearchProvider(
         val prefs = PreferenceManager2.getInstance(launcher)
         val forceWebsite = prefs.hotseatQsbForceWebsite.first()
         launch(launcher, forceWebsite)
+    }
+
+    /**
+     * Opens the provider's own search page, the field ready for a query, instead of its app home.
+     *
+     * This is the difference the dock search bar needs: [launch] can land on the provider's front
+     * page, while its search intent lands on the search page. A local provider has no page of its
+     * own, so it opens the launcher's search page. Falls back to [launch] when the provider has no
+     * search intent of its own.
+     */
+    suspend fun launchSearchPage(launcher: LawnchairLauncher) {
+        if (type == QsbSearchProviderType.LOCAL) {
+            launcher.openSearchPage()
+            return
+        }
+        val searchIntent = createSearchIntent()
+        if (launcher.resolveIntent(searchIntent) != null) {
+            launcher.startActivity(searchIntent)
+        } else {
+            launch(launcher)
+        }
     }
 
     open suspend fun launch(launcher: Launcher, forceWebsite: Boolean) {

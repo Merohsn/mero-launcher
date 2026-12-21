@@ -73,8 +73,8 @@
     <string name="gesture_swipe_right">اسحب لليمين</string>
     <string name="gesture_horizontal_label">السحب لليسار ولليمين</string>
     <string name="gesture_horizontal_description">على الشاشة الرئيسية فقط. يُنفَّذ السحب عندما لا توجد صفحة أخرى في ذلك الاتجاه، فيظل التنقل بين الصفحات يعمل. اجعل الخيارين «لا تفعل شيئًا» لإيقافهما.</string>
-    <string name="search_open_app_label">افتح تطبيق البحث بدلًا من ذلك</string>
-    <string name="search_open_app_description">عند الإيقاف: يفتح شريط البحث في الشريط السفلي وإيماءة البحث صفحة البحث الخاصة بـ Mero Launcher. عند التشغيل: يفتحان تطبيق البحث المختار أعلاه.</string>
+    <string name="search_use_launcher_label">استخدم صفحة البحث في المشغّل</string>
+    <string name="search_use_launcher_description">عند الإيقاف: يفتح شريط البحث في الشريط السفلي وإيماءة البحث صفحة البحث في تطبيق البحث المختار أعلاه. عند التشغيل: يفتحان صفحة البحث في Mero Launcher.</string>
     <string name="freeze_recent_row_label">تثبيت صف التطبيقات الأخيرة</string>
     <string name="freeze_recent_row_description">يبقي التطبيقات في أعلى الدرج في مكانها. لم يعد تشغيل تطبيق يحرّكه أو يُدخل تطبيقًا آخر.</string>
 </resources>

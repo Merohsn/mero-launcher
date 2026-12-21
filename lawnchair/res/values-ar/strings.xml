@@ -69,4 +69,8 @@
     <string name="notification_dots_open_settings_title">فتح إعدادات الإشعارات</string>
     <string name="notification_dots_open_settings_desc">نقاط الإشعارات والعدّادات جزء من إعدادات الإشعارات في هاتفك. سيفتح هذا الشاشة ويخرج من إعدادات Mero Launcher مؤقتًا.</string>
     <string name="notification_dots_open_settings_confirm">فتح الإعدادات</string>
+    <string name="gesture_swipe_left">اسحب لليسار</string>
+    <string name="gesture_swipe_right">اسحب لليمين</string>
+    <string name="gesture_horizontal_label">السحب لليسار ولليمين</string>
+    <string name="gesture_horizontal_description">على الشاشة الرئيسية فقط. يُنفَّذ السحب عندما لا توجد صفحة أخرى في ذلك الاتجاه، فيظل التنقل بين الصفحات يعمل. اجعل الخيارين «لا تفعل شيئًا» لإيقافهما.</string>
 </resources>

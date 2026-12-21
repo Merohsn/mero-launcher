@@ -44,6 +44,8 @@ class GestureController(private val launcher: LawnchairLauncher) {
     private val swipeDownHandler = handler(prefs.swipeDownGestureHandler)
     private val twoFingerSwipeUpHandler = handler(prefs.twoFingerSwipeUpGestureHandler)
     private val twoFingerSwipeDownHandler = handler(prefs.twoFingerSwipeDownGestureHandler)
+    private val swipeLeftHandler = handler(prefs.swipeLeftGestureHandler)
+    private val swipeRightHandler = handler(prefs.swipeRightGestureHandler)
     private val homePressHandler = handler(prefs.homePressGestureHandler)
     private val backPressHandler = handler(prefs.backPressGestureHandler)
     private val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(launcher)
@@ -66,6 +68,14 @@ class GestureController(private val launcher: LawnchairLauncher) {
 
     fun onTwoFingerSwipeDown() {
         triggerHandler(twoFingerSwipeDownHandler)
+    }
+
+    fun onSwipeLeft() {
+        triggerHandler(swipeLeftHandler)
+    }
+
+    fun onSwipeRight() {
+        triggerHandler(swipeRightHandler)
     }
 
     fun onHomePressed() {

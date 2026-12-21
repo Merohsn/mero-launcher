@@ -696,7 +696,12 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         }
 
         int cellHSpan = mLauncher.getDeviceProfile().inv.numColumns;
-        CellLayoutLayoutParams lp = new CellLayoutLayoutParams(0, 0, cellHSpan, 1);
+        // Mero Launcher: the strip can take more than one row, so it can be given more height.
+        int rowSpan = Math.min(
+                Math.max(1, PreferenceCacheExtensionsKt.firstCached(
+                        PreferenceManager2.getInstance(getContext()).getSmartspaceRowSpan())),
+                mLauncher.getDeviceProfile().inv.numRows);
+        CellLayoutLayoutParams lp = new CellLayoutLayoutParams(0, 0, cellHSpan, rowSpan);
         lp.canReorder = false;
         if (!firstPage.addViewToCellLayout(
                 mFirstPagePinnedItem, 0, R.id.search_container_workspace, lp, true)) {

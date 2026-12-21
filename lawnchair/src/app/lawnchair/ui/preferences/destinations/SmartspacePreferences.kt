@@ -172,6 +172,17 @@ private fun LawnchairSmartspaceSettings(
                 label = stringResource(id = R.string.smartspace_stacked_label),
                 description = stringResource(id = R.string.smartspace_stacked_description),
             )
+            // Mero Launcher: the strip is a pinned item, so its height is set here rather than by
+            // dragging it.
+            ListPreference(
+                adapter = prefs2.smartspaceRowSpan.getAdapter(),
+                entries = listOf(
+                    ListPreferenceEntry(value = 1, label = { stringResource(id = R.string.smartspace_rows_one) }),
+                    ListPreferenceEntry(value = 2, label = { stringResource(id = R.string.smartspace_rows_two) }),
+                ),
+                label = stringResource(id = R.string.smartspace_rows_label),
+                description = stringResource(id = R.string.smartspace_rows_description),
+            )
             SwitchPreference(
                 adapter = prefs2.smartspaceShowAllItems.getAdapter(),
                 label = stringResource(id = R.string.smartspace_show_all_items_label),

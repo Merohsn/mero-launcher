@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Rect
 import android.graphics.RectF
 import android.util.AttributeSet
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
@@ -35,10 +36,12 @@ class SmartspaceViewContainer @JvmOverloads constructor(
         smartspaceView = if (stacked) {
             MeroStackedSmartspaceView(context).apply {
                 previewMode = this@SmartspaceViewContainer.previewMode
+                // Fills the cell so a taller row span reaches the text sizing.
                 layoutParams = FrameLayout.LayoutParams(
                     LayoutParams.MATCH_PARENT,
-                    LayoutParams.WRAP_CONTENT,
+                    LayoutParams.MATCH_PARENT,
                 )
+                gravity = Gravity.CENTER_VERTICAL
             }
         } else {
             val inflater = LayoutInflater.from(context)

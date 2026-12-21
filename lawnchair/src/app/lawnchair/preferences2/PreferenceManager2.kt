@@ -511,6 +511,15 @@ class PreferenceManager2 @Inject constructor(
         onSet = { reloadHelper.recreate() },
     )
 
+    /**
+     * Freezes the recent row at the top of the drawer: while it is on, launching apps no longer
+     * changes which apps the row holds or the order they sit in. Off by default.
+     */
+    val freezeRecentRow = preference(
+        key = booleanPreferencesKey(name = "freeze_recent_row"),
+        defaultValue = false,
+    )
+
     val showSuggestedAppsInDrawer = preference(
         key = booleanPreferencesKey(name = "show_suggested_apps_at_drawer_top"),
         defaultValue = context.resources.getBoolean(R.bool.config_default_show_suggested_apps_at_drawer_top),

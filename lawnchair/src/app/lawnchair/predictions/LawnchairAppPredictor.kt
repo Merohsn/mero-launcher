@@ -29,6 +29,8 @@ import com.android.launcher3.model.PredictionUpdateTask
 import com.android.launcher3.model.PredictorState
 import com.android.launcher3.model.WidgetsPredictionUpdateTask
 import com.android.launcher3.pm.UserCache
+import app.lawnchair.preferences2.PreferenceManager2
+import app.lawnchair.preferences2.firstCached
 import com.android.launcher3.util.Executors.MODEL_EXECUTOR
 import com.android.quickstep.logging.StatsLogCompatManager
 import kotlin.time.Duration.Companion.hours
@@ -222,7 +224,11 @@ class LawnchairAppPredictor(private val context: Context) : StatsLogCompatManage
 
             resolvedEvent.location.startsWith("all-apps") ||
                 resolvedEvent.location == "predictions" -> {
-                allAppsStore.add(key)
+                // Mero Launcher: a frozen recent row keeps the apps it holds, in the order it
+                // holds them, so a launch from the drawer does not move anything.
+                if (!recentRowFrozen()) {
+                    allAppsStore.add(key)
+                }
                 true
             }
 
@@ -246,6 +252,10 @@ class LawnchairAppPredictor(private val context: Context) : StatsLogCompatManage
             idp,
         )
     }
+
+    private fun recentRowFrozen(): Boolean = runCatching {
+        PreferenceManager2.getInstance(context).freezeRecentRow.firstCached()
+    }.getOrDefault(false)
 
     private fun prunePredictionStores(pm: PackageManager) {
         allAppsStore.pruneUninstalled(pm)

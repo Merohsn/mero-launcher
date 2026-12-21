@@ -224,11 +224,7 @@ class LawnchairAppPredictor(private val context: Context) : StatsLogCompatManage
 
             resolvedEvent.location.startsWith("all-apps") ||
                 resolvedEvent.location == "predictions" -> {
-                // Mero Launcher: a frozen recent row keeps the apps it holds, in the order it
-                // holds them, so a launch from the drawer does not move anything.
-                if (!recentRowFrozen()) {
-                    allAppsStore.add(key)
-                }
+                allAppsStore.add(key)
                 true
             }
 
@@ -252,10 +248,6 @@ class LawnchairAppPredictor(private val context: Context) : StatsLogCompatManage
             idp,
         )
     }
-
-    private fun recentRowFrozen(): Boolean = runCatching {
-        PreferenceManager2.getInstance(context).freezeRecentRow.firstCached()
-    }.getOrDefault(false)
 
     private fun prunePredictionStores(pm: PackageManager) {
         allAppsStore.pruneUninstalled(pm)

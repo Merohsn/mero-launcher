@@ -36,6 +36,7 @@ import com.android.launcher3.Flags;
 import com.android.launcher3.Insettable;
 import app.lawnchair.util.LawnchairUtilsKt;
 import com.android.launcher3.R;
+import com.android.launcher3.appprediction.PredictionRowView;
 import com.android.launcher3.allapps.ActivityAllAppsContainerView.AdapterHolder;
 import com.android.launcher3.util.PluginManagerWrapper;
 import com.android.launcher3.views.ActivityContext;
@@ -135,6 +136,8 @@ public class FloatingHeaderView extends LinearLayout implements
         mTabsAdditionalPaddingBottom = context.getResources()
                 .getDimensionPixelSize(R.dimen.all_apps_header_bottom_adjustment);
         pref2 = PreferenceManager2.getInstance(context);
+        // Mero Launcher: needed so a pinned suggested-apps row can draw above the label row.
+        setChildrenDrawingOrderEnabled(true);
     }
 
     @Override
@@ -354,7 +357,54 @@ public class FloatingHeaderView extends LinearLayout implements
         }
     }
 
+    /** Mero Launcher: the suggested-apps row, when it can be pinned. */
+    private PredictionRowView<?> mPinnedRow;
+
+    private boolean mPinApplied;
+
+    private void resolvePinnedRow() {
+        if (mPinnedRow == null) {
+            for (FloatingHeaderRow row : mAllRows) {
+                if (row instanceof PredictionRowView) {
+                    mPinnedRow = (PredictionRowView<?>) row;
+                    break;
+                }
+            }
+        }
+        boolean pinned = mPinnedRow != null && mPinnedRow.isPinned();
+        if (pinned != mPinApplied) {
+            mPinApplied = pinned;
+            if (!pinned) {
+                for (FloatingHeaderRow row : mAllRows) {
+                    if (row instanceof View) {
+                        ((View) row).setClipBounds(null);
+                    }
+                }
+            }
+            invalidate();
+        }
+    }
+
+    /**
+     * Mero Launcher: draws the pinned row above the All apps label that scrolls up behind it,
+     * without reordering the children, which would cost a layout pass on every change.
+     */
+    @Override
+    protected int getChildDrawingOrder(int childCount, int drawingPosition) {
+        if (mPinApplied && mPinnedRow != null) {
+            int pinnedIndex = indexOfChild(mPinnedRow);
+            if (pinnedIndex >= 0) {
+                if (drawingPosition == childCount - 1) {
+                    return pinnedIndex;
+                }
+                return drawingPosition < pinnedIndex ? drawingPosition : drawingPosition + 1;
+            }
+        }
+        return super.getChildDrawingOrder(childCount, drawingPosition);
+    }
+
     protected void applyVerticalMove() {
+        resolvePinnedRow();
         int maxTranslation = mMaxTranslation - mCurrentRV.getSavedScrollPosition();
         int uncappedTranslationY = mTranslationY;
         // Mero Launcher: the header only ever moves up. A positive offset used to be reachable
@@ -384,6 +434,25 @@ public class FloatingHeaderView extends LinearLayout implements
             clipTop += mTabsAdditionalPaddingTop;
         }
         mRVClip.top = mTabsHidden || mFloatingRowsCollapsed ? clipTop : 0;
+
+        // Mero Launcher: a pinned suggested-apps row stays under the search bar, so the app list
+        // is clipped below it and the rows under it are clipped so they cannot draw over it.
+        PredictionRowView<?> pinnedRow = mPinnedRow;
+        if (pinnedRow != null && pinnedRow.isPinned()) {
+            int pinnedBottom = pinnedRow.getTop() + pinnedRow.getHeight();
+            mRVClip.top = Math.max(mRVClip.top, pinnedBottom);
+            for (FloatingHeaderRow row : mAllRows) {
+                if (row == pinnedRow) {
+                    continue;
+                }
+                View rowView = (View) row;
+                int clipTopForRow = pinnedBottom - rowView.getTop()
+                        - Math.round(rowView.getTranslationY());
+                rowView.setClipBounds(new Rect(0, Math.max(0, clipTopForRow),
+                        rowView.getWidth(), rowView.getHeight()));
+            }
+        }
+
         mHeaderClip.top = clipTop;
         // clipping on a draw might cause additional redraw
         setClipBounds(mHeaderClip);

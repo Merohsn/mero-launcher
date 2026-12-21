@@ -349,6 +349,16 @@ class PreferenceManager2 @Inject constructor(
         save = { it.id },
     )
 
+    /**
+     * Whether a tap on the dock search bar, and the Search gesture, hand off to the search app
+     * instead of opening the launcher's own search page. Off by default: the launcher's own
+     * search page is what a tap should do, and handing off is the explicit choice.
+     */
+    val openSearchAppOnTap = preference(
+        key = booleanPreferencesKey(name = "open_search_app_on_tap"),
+        defaultValue = false,
+    )
+
     val hotseatQsbForceWebsite = preference(
         key = booleanPreferencesKey(name = "dock_search_bar_force_website"),
         defaultValue = context.resources.getBoolean(R.bool.config_default_dock_search_bar_force_website),

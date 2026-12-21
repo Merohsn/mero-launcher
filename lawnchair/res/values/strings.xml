@@ -840,6 +840,8 @@
     <string name="qsb_hotseat_stroke_color">Outline color</string>
     <string name="corner_radius_label">Corner radius</string>
     <string name="apply_accent_color_label">Apply accent color</string>
+    <string name="search_open_app_label">Open the search app instead</string>
+    <string name="search_open_app_description">Off: the dock search bar and the Search gesture open the search page in Mero Launcher. On: they open the search app you picked above.</string>
     <string name="search_provider">Search provider</string>
     <string name="hotseat_background">Show background</string>
     <string name="hotseat_bg_horizontal_inset_left">Left margin</string>

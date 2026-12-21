@@ -316,6 +316,15 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mBottomSheetBackground = findViewById(R.id.bottom_sheet_background);
         mBottomSheetHandleArea = findViewById(R.id.bottom_sheet_handle_area);
         mBottomSheetHandle = findViewById(R.id.bottom_sheet_handle);
+        // Mero Launcher: the sheet's drag handle takes the drawer's own text colour. The theme's
+        // handle colour is near black, which reads as a dark bar on a coloured drawer background.
+        android.graphics.drawable.Drawable handleBackground = mBottomSheetHandle.getBackground();
+        if (handleBackground != null) {
+            handleBackground = handleBackground.mutate();
+            handleBackground.setTint(app.lawnchair.util.LawnchairUtilsKt.allAppsTextColor(
+                    mActivityContext));
+            mBottomSheetHandle.setBackground(handleBackground);
+        }
         mSearchRecyclerView = findViewById(R.id.search_results_list_view);
         mFastScroller = findViewById(R.id.fast_scroller);
         mFastScroller.setPopupView(findViewById(R.id.fast_scroller_popup));

@@ -66,6 +66,8 @@
     <string name="notification_dots_auto_title">اللون من أيقونة التطبيق</string>
     <string name="notification_dots_auto_description">لم يتم اختيار لون، لذلك تأخذ كل نقطة لونًا من أيقونة تطبيقها وتبقى ظاهرة على خلفية الدرج. اختر لونًا من الأعلى لاستخدام لون واحد لكل التطبيقات.</string>
     <string name="smartspace_layout_label">الحجم والعناصر</string>
+    <string name="smartspace_stacked_label">At a Glance بثلاثة أسطر</string>
+    <string name="smartspace_stacked_description">يعرض الوقت واليوم والطقس في ثلاثة أسطر. تظهر المدينة والعليا والدنيا عندما يوفّرها ودجت At a Glance على الشاشة الرئيسية.</string>
     <string name="smartspace_size_label">الحجم</string>
     <string name="smartspace_size_small">صغير</string>
     <string name="smartspace_size_normal">عادي</string>

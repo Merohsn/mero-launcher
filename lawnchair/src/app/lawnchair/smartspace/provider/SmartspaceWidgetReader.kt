@@ -9,6 +9,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Icon
+import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
@@ -16,6 +17,7 @@ import android.widget.TextView
 import androidx.core.view.descendants
 import app.lawnchair.BlankActivity
 import app.lawnchair.HeadlessWidgetsManager
+import app.lawnchair.smartspace.MeroStackedSmartspaceView
 import app.lawnchair.smartspace.model.SmartspaceAction
 import app.lawnchair.smartspace.model.SmartspaceScores
 import app.lawnchair.smartspace.model.SmartspaceTarget
@@ -67,10 +69,14 @@ class SmartspaceWidgetReader(context: Context) :
         var subtitle: TextView? = null
         var subtitle2: TextView? = null
         var temperatureText: TextView? = null
+        var otherTexts: List<String> = emptyList()
         if (texts.isEmpty()) return listOf(dummyTarget)
         if (images.isNotEmpty()) {
             weatherIconView = images.firstOrNull()
             temperatureText = texts.last()
+            // Mero Launcher: whatever else the widget drew beside the temperature - the city, the
+            // high and the low - kept in the order it drew them and passed through unaltered.
+            otherTexts = texts.dropLast(1).map { it.text.toString() }.filter { it.isNotBlank() }
         }
         if (images.size > 1 && texts.size > 2) {
             cardIconView = images.first()
@@ -80,7 +86,15 @@ class SmartspaceWidgetReader(context: Context) :
                 subtitle2 = texts[2]
             }
         }
-        return parseData(extractBitmap(weatherIconView), temperatureText, extractBitmap(cardIconView), title, subtitle, subtitle2)
+        return parseData(
+            extractBitmap(weatherIconView),
+            temperatureText,
+            extractBitmap(cardIconView),
+            title,
+            subtitle,
+            subtitle2,
+            otherTexts,
+        )
     }
 
     private fun parseData(
@@ -90,8 +104,9 @@ class SmartspaceWidgetReader(context: Context) :
         title: TextView?,
         subtitle: TextView?,
         subtitle2: TextView?,
+        otherTexts: List<String> = emptyList(),
     ): List<SmartspaceTarget> {
-        val weather = parseWeatherData(weatherIcon, temperature) ?: dummyTarget
+        val weather = parseWeatherData(weatherIcon, temperature, otherTexts) ?: dummyTarget
         val card = if (cardIcon != null && title != null && subtitle != null) {
             val pendingIntent = (title.parent.parent.parent as? View)?.pendingIntent
             val ttl = title.text.toString() + if (subtitle2 != null) subtitle.text.toString() else ""
@@ -115,7 +130,11 @@ class SmartspaceWidgetReader(context: Context) :
         return listOfNotNull(card, weather)
     }
 
-    private fun parseWeatherData(weatherIcon: Bitmap?, temperatureText: TextView?): SmartspaceTarget? {
+    private fun parseWeatherData(
+        weatherIcon: Bitmap?,
+        temperatureText: TextView?,
+        otherTexts: List<String> = emptyList(),
+    ): SmartspaceTarget? {
         val temperature = temperatureText?.text?.toString()
         val pendingIntent = (temperatureText?.parent as? View)?.pendingIntent
         val weatherData = parseWeatherData(
@@ -135,6 +154,12 @@ class SmartspaceWidgetReader(context: Context) :
                 subtitle = weatherData.getTitle(),
                 pendingIntent = weatherData.pendingIntent,
                 intent = intent,
+                extras = Bundle().apply {
+                    putStringArrayList(
+                        MeroStackedSmartspaceView.EXTRA_DETAILS,
+                        ArrayList(otherTexts),
+                    )
+                },
             ),
             score = SmartspaceScores.SCORE_WEATHER,
             featureType = SmartspaceTarget.FeatureType.FEATURE_WEATHER,

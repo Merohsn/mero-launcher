@@ -166,6 +166,12 @@ private fun LawnchairSmartspaceSettings(
                 entries = sizeEntries,
                 label = stringResource(id = R.string.smartspace_size_label),
             )
+            // Mero Launcher: the stacked layout, off unless he turns it on.
+            SwitchPreference(
+                adapter = prefs2.smartspaceStackedLayout.getAdapter(),
+                label = stringResource(id = R.string.smartspace_stacked_label),
+                description = stringResource(id = R.string.smartspace_stacked_description),
+            )
             SwitchPreference(
                 adapter = prefs2.smartspaceShowAllItems.getAdapter(),
                 label = stringResource(id = R.string.smartspace_show_all_items_label),

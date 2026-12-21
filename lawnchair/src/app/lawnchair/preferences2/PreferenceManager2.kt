@@ -784,6 +784,13 @@ class PreferenceManager2 @Inject constructor(
         onSet = { reloadHelper.recreate() },
     )
 
+    // Mero Launcher: the At a Glance strip as three stacked lines - time, day, then the weather.
+    val smartspaceStackedLayout = preference(
+        key = booleanPreferencesKey(name = "smartspace_stacked_layout"),
+        defaultValue = false,
+        onSet = { reloadHelper.recreate() },
+    )
+
     /** Show every item the strip has instead of one card at a time. */
     val smartspaceShowAllItems = preference(
         key = booleanPreferencesKey(name = "smartspace_show_all_items"),

@@ -9,6 +9,8 @@ import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
 import app.lawnchair.LawnchairLauncher
+import app.lawnchair.preferences2.PreferenceManager2
+import app.lawnchair.preferences2.firstCached
 import app.lawnchair.launcher
 import app.lawnchair.ui.preferences.PreferenceActivity
 import app.lawnchair.ui.preferences.navigation.Smartspace
@@ -28,9 +30,22 @@ class SmartspaceViewContainer @JvmOverloads constructor(
     private val smartspaceView: View
 
     init {
-        val inflater = LayoutInflater.from(context)
-        smartspaceView = inflater.inflate(R.layout.smartspace_enhanced, this, false) as BcSmartspaceView
-        smartspaceView.previewMode = previewMode
+        // Mero Launcher: the optional stacked At a Glance - time, day, then the weather.
+        val stacked = PreferenceManager2.getInstance(context).smartspaceStackedLayout.firstCached()
+        smartspaceView = if (stacked) {
+            MeroStackedSmartspaceView(context).apply {
+                previewMode = this@SmartspaceViewContainer.previewMode
+                layoutParams = FrameLayout.LayoutParams(
+                    LayoutParams.MATCH_PARENT,
+                    LayoutParams.WRAP_CONTENT,
+                )
+            }
+        } else {
+            val inflater = LayoutInflater.from(context)
+            (inflater.inflate(R.layout.smartspace_enhanced, this, false) as BcSmartspaceView).apply {
+                this.previewMode = this@SmartspaceViewContainer.previewMode
+            }
+        }
         val dp = InvariantDeviceProfile.INSTANCE.get(context).getDeviceProfile(context)
         val leftPadding = dp.widgetPadding.left
         val rightPadding = dp.widgetPadding.right

@@ -1132,6 +1132,8 @@
     <string name="icon_size_warning">Icons this large can overlap their labels and the icons beside them.</string>
     <string name="drawer_sections_label">Sections</string>
     <string name="drawer_sections_description">Show a letter header at the start of each group of apps</string>
+    <string name="drawer_merge_small_sections_label">Merge small sections</string>
+    <string name="drawer_merge_small_sections_description">Groups of one or two apps join the section before them, so a single app does not get its own letter header. The letter rail still jumps to each letter.</string>
     <string name="settings_search_label">Search settings</string>
     <string name="settings_search_hint">Search settings</string>
     <string name="settings_search_no_results">No setting matches that</string>

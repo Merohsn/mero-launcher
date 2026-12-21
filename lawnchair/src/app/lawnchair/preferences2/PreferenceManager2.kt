@@ -579,6 +579,14 @@ class PreferenceManager2 @Inject constructor(
         onSet = { reloadHelper.reloadGrid() },
     )
 
+    // Mero Launcher: sections holding one or two apps join the section before them, so the drawer
+    // does not draw a letter header for a single app. The letter rail keeps every letter.
+    val drawerMergeSmallSections = preference(
+        key = booleanPreferencesKey(name = "drawer_merge_small_sections"),
+        defaultValue = false,
+        onSet = { reloadHelper.reloadGrid() },
+    )
+
     val homeIconLabelSizeFactor = preference(
         key = floatPreferencesKey(name = "home_icon_label_size_factor"),
         defaultValue = resourceProvider.getFloat(R.dimen.config_default_home_icon_label_size_factor),

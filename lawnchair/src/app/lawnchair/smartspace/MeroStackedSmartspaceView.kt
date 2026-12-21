@@ -18,6 +18,7 @@ package app.lawnchair.smartspace
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.app.Notification
 import android.content.IntentFilter
 import android.text.format.DateFormat
 import android.util.AttributeSet
@@ -29,6 +30,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import app.lawnchair.smartspace.model.SmartspaceTarget
+import com.android.launcher3.notification.NotificationListener
+import com.android.launcher3.util.PackageUserKey
+import com.android.launcher3.notification.NotificationKeyData
 import app.lawnchair.smartspace.provider.SmartspaceProvider
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -64,6 +68,8 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
     private val weatherText = TextView(context)
     private val weatherIcon = ImageView(context)
     private val weatherRow = LinearLayout(context)
+    private val notificationView = TextView(context)
+    private val appLabels = HashMap<String, String>()
 
     private val primaryColor = Themes.getAttrColor(context, android.R.attr.textColorPrimary)
     private val secondaryColor = Themes.getAttrColor(context, android.R.attr.textColorSecondary)
@@ -87,6 +93,11 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
         addView(buildLine(timeView, TIME_SIZE_SP, primaryColor, bold = true))
         addView(buildLine(dayView, DAY_SIZE_SP, secondaryColor, bold = false))
         addView(buildWeatherRow())
+        addView(
+            buildLine(notificationView, NOTIFICATION_SIZE_SP, secondaryColor, bold = false).apply {
+                visibility = View.GONE
+            },
+        )
 
         updateClock()
     }
@@ -127,6 +138,58 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
 
     private var targetsJob: Job? = null
 
+    /**
+     * Reads the launcher's own notification listener - the one that already feeds the dots and
+     * their counts - rather than listening for notifications a second time.
+     */
+    private val notificationsListener = object : NotificationListener.NotificationsChangedListener {
+        override fun onNotificationPosted(
+            postedPackageUserKey: PackageUserKey,
+            notificationKey: NotificationKeyData,
+        ) = refreshNotifications()
+
+        override fun onNotificationRemoved(
+            removedPackageUserKey: PackageUserKey,
+            notificationKey: NotificationKeyData,
+        ) = refreshNotifications()
+
+        override fun onNotificationFullRefresh(activeNotifications: List<android.service.notification.StatusBarNotification>) =
+            refreshNotifications()
+    }
+
+    private fun refreshNotifications() {
+        val active = runCatching {
+            NotificationListener.getInstanceIfConnected()?.activeNotifications?.toList()
+        }.getOrNull().orEmpty()
+        val newest = active
+            .filter { (it.notification.flags and Notification.FLAG_GROUP_SUMMARY) == 0 }
+            .maxByOrNull { it.postTime }
+        if (newest == null) {
+            notificationView.visibility = View.GONE
+            notificationView.text = null
+            return
+        }
+        val title = newest.notification.extras
+            ?.getCharSequence(Notification.EXTRA_TITLE)
+            ?.toString()
+            ?.takeIf { it.isNotBlank() }
+        val app = appLabel(newest.packageName)
+        val text = listOfNotNull(app, title).joinToString(NOTIFICATION_SEPARATOR)
+        if (text.isBlank()) {
+            notificationView.visibility = View.GONE
+        } else {
+            notificationView.text = text
+            notificationView.visibility = View.VISIBLE
+        }
+    }
+
+    private fun appLabel(packageName: String): String? = appLabels.getOrPut(packageName) {
+        runCatching {
+            val info = context.packageManager.getApplicationInfo(packageName, 0)
+            context.packageManager.getApplicationLabel(info).toString()
+        }.getOrDefault("")
+    }.takeIf { it.isNotBlank() }
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         updateClock()
@@ -138,6 +201,8 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
                 ContextCompat.RECEIVER_NOT_EXPORTED,
             )
         }
+        NotificationListener.addNotificationsChangedListener(notificationsListener)
+        refreshNotifications()
         if (targetsJob == null) {
             val targets = if (previewMode) provider.previewTargets else provider.targets
             targetsJob = targets
@@ -148,6 +213,7 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
 
     override fun onDetachedFromWindow() {
         runCatching { context.unregisterReceiver(clockTick) }
+        NotificationListener.removeNotificationsChangedListener(notificationsListener)
         targetsJob?.cancel()
         targetsJob = null
         super.onDetachedFromWindow()
@@ -185,6 +251,8 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
         private const val TIME_SIZE_SP = 14f
         private const val DAY_SIZE_SP = 11f
         private const val ICON_SIZE_DP = 14
+        private const val NOTIFICATION_SIZE_SP = 10f
+        private const val NOTIFICATION_SEPARATOR = " · "
         private const val SEPARATOR = " · "
     }
 }

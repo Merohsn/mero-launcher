@@ -54,6 +54,7 @@ import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.firstCached
 import app.lawnchair.theme.color.ColorOption
 import app.lawnchair.theme.color.tokens.ColorTokens
+import app.lawnchair.wallpaper.WallpaperManagerCompat
 import com.android.launcher3.BaseActivity
 import com.android.launcher3.BuildConfig
 import com.android.launcher3.Flags
@@ -165,37 +166,44 @@ fun overrideAllAppsTextColor(textView: TextView) {
 }
 
 /**
- * Label colour that stays readable on whatever the drawer background is set to.
+ * Colour for every piece of text in the drawer: app labels, the All apps label, the section
+ * letters and the alphabet rail.
  *
- * The theme's own text colour is used when it contrasts with the chosen background, and the
- * theme's alternate colour when that one contrasts better. When neither does, the label falls
- * back to plain white or black so a custom background can never leave it unreadable.
+ * It is chosen from what is actually behind the text, not from the theme, so a translucent
+ * drawer over a light wallpaper gets dark text even when the launcher theme is dark.
  */
-fun allAppsTextColor(context: Context): Int {
-    val baseColor = getAllAppsBaseColor(context, ColorTokens.AllAppsScrimColor.resolveColor(context))
-    // Contrast is measured against the tint itself: it is the colour the labels actually sit on.
-    val background = ColorUtils.setAlphaComponent(baseColor, 0xFF)
-    val themed = Themes.getAttrColor(context, android.R.attr.textColorPrimary)
-    val alternate = Themes.getAttrColor(context, R.attr.allAppsAlternateTextColor)
-    val opacity = PreferenceManager.getInstance(context).drawerOpacity.get()
-    if (opacity <= 0.3f) {
-        // A nearly transparent drawer shows mostly wallpaper, so the theme's contrast colour wins.
-        return alternate
-    }
-    val themedContrast = ColorUtils.calculateContrast(themed, background)
-    val alternateContrast = ColorUtils.calculateContrast(alternate, background)
-    val best = if (alternateContrast > themedContrast) alternate else themed
-    val bestContrast = maxOf(themedContrast, alternateContrast)
-    return if (bestContrast >= MIN_LABEL_CONTRAST) {
-        best
-    } else if (ColorUtils.calculateLuminance(background) > 0.5) {
-        Color.BLACK
+fun allAppsTextColor(context: Context): Int =
+    if (ColorUtils.calculateLuminance(effectiveDrawerBackground(context)) > TEXT_DARK_BELOW) {
+        DRAWER_TEXT_ON_LIGHT
     } else {
-        Color.WHITE
+        DRAWER_TEXT_ON_DARK
     }
+
+/**
+ * The colour the drawer's text actually sits on: the drawer's tint, at the opacity it is drawn
+ * with, over the wallpaper underneath it. A translucent drawer over a light wallpaper is light,
+ * however dark its tint is, and the text has to follow what is seen rather than the tint.
+ */
+private fun effectiveDrawerBackground(context: Context): Int {
+    val tint = getAllAppsBackgroundColor(
+        context,
+        ColorTokens.AllAppsScrimColor.resolveColor(context),
+    )
+    val wallpaper = runCatching {
+        WallpaperManagerCompat.INSTANCE.get(context).wallpaperColors?.primaryColor
+    }.getOrNull() ?: return ColorUtils.setAlphaComponent(tint, 0xFF)
+    return ColorUtils.compositeColors(tint, wallpaper)
 }
 
-private const val MIN_LABEL_CONTRAST = 4.5
+/** Dark text on a light drawer, light text on a dark one. */
+private const val DRAWER_TEXT_ON_LIGHT = 0xFF121212.toInt()
+private const val DRAWER_TEXT_ON_DARK = 0xFFFFFFFF.toInt()
+
+/**
+ * Luminance where black text starts to read better than white: the crossover point of the two
+ * contrasts, not the middle of the scale. A mid grey drawer takes dark text.
+ */
+private const val TEXT_DARK_BELOW = 0.179
 
 /** Fill colour of the fast-scroll letter bubble: light on a dark drawer, dark on a light one. */
 fun fastScrollPopupFillColor(context: Context): Int =
@@ -205,12 +213,8 @@ fun fastScrollPopupFillColor(context: Context): Int =
 fun fastScrollPopupTextColor(context: Context): Int =
     if (drawerBackgroundLuminance(context) > 0.5) Color.WHITE else Color.BLACK
 
-private fun drawerBackgroundLuminance(context: Context): Double = ColorUtils.calculateLuminance(
-    ColorUtils.setAlphaComponent(
-        getAllAppsBaseColor(context, ColorTokens.AllAppsScrimColor.resolveColor(context)),
-        0xFF,
-    ),
-)
+private fun drawerBackgroundLuminance(context: Context): Double =
+    ColorUtils.calculateLuminance(effectiveDrawerBackground(context))
 
 private const val POPUP_FILL_ON_DARK = 0xFFFFFFFF.toInt()
 private const val POPUP_FILL_ON_LIGHT = 0xFF1C1C1E.toInt()
@@ -235,10 +239,7 @@ data class AlphabetRailColors(
  * stands in for it.
  */
 fun alphabetRailColors(context: Context): AlphabetRailColors {
-    val background = ColorUtils.setAlphaComponent(
-        getAllAppsBaseColor(context, ColorTokens.AllAppsScrimColor.resolveColor(context)),
-        0xFF,
-    )
+    val background = effectiveDrawerBackground(context)
     val accent = Themes.getColorAccent(context)
     val label = allAppsTextColor(context)
     val accentReads = ColorUtils.calculateContrast(accent, background) >= MIN_ACCENT_CONTRAST

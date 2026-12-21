@@ -100,7 +100,7 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
                 visibility = View.GONE
             },
         )
-        applyTextScale(1f)
+        applyScale(1f)
 
         updateClock()
     }
@@ -136,33 +136,80 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
         return weatherRow
     }
 
-    /**
-     * The type follows the cell: a taller strip, from a larger row span, uses the room instead of
-     * staying cramped, and the size setting scales it further. Both are capped so a tall strip
-     * cannot grow text without limit.
-     */
-    private fun applyTextScale(extra: Float) {
-        val setting = runCatching {
+    private val sizeSetting: Float
+        get() = runCatching {
             PreferenceManager2.getInstance(context).smartspaceSizeFactor.firstCached()
         }.getOrDefault(1f)
-        val factor = (setting * extra).coerceIn(MIN_TEXT_SCALE, MAX_TEXT_SCALE)
-        timeView.setTextSize(TypedValue.COMPLEX_UNIT_SP, TIME_SIZE_SP * factor)
-        dayView.setTextSize(TypedValue.COMPLEX_UNIT_SP, DAY_SIZE_SP * factor)
-        weatherText.setTextSize(TypedValue.COMPLEX_UNIT_SP, DAY_SIZE_SP * factor)
-        notificationView.setTextSize(TypedValue.COMPLEX_UNIT_SP, NOTIFICATION_SIZE_SP * factor)
+
+    /** Sets the four text sizes for a given scale, without touching visibility. */
+    private fun applyScale(scale: Float) {
+        timeView.setTextSize(TypedValue.COMPLEX_UNIT_SP, TIME_SIZE_SP * scale)
+        dayView.setTextSize(TypedValue.COMPLEX_UNIT_SP, DAY_SIZE_SP * scale)
+        weatherText.setTextSize(TypedValue.COMPLEX_UNIT_SP, DAY_SIZE_SP * scale)
+        notificationView.setTextSize(TypedValue.COMPLEX_UNIT_SP, NOTIFICATION_SIZE_SP * scale)
+    }
+
+    private fun lineHeightPx(view: TextView): Float {
+        val metrics = view.paint.fontMetrics
+        return -metrics.ascent + metrics.descent
+    }
+
+    /** Height the block needs at a scale, with or without the notification line. */
+    private fun blockHeightPx(scale: Float, includeNotification: Boolean): Float {
+        applyScale(scale)
+        var height = lineHeightPx(timeView) + lineHeightPx(dayView) + lineHeightPx(weatherText)
+        if (includeNotification) {
+            height += lineHeightPx(notificationView)
+        }
+        return height
+    }
+
+    /**
+     * Largest scale whose lines fit the height the item was given, or null when even the smallest
+     * does not fit. The block is never drawn clipped: it either scales down to fit or loses the
+     * notification line, and only then does it use the smallest scale it has.
+     */
+    private fun largestFittingScale(heightPx: Int, includeNotification: Boolean): Float? {
+        val floor = MIN_TEXT_SCALE
+        if (blockHeightPx(floor, includeNotification) > heightPx) {
+            return null
+        }
+        var low = floor
+        var high = MAX_TEXT_SCALE
+        repeat(10) {
+            val mid = (low + high) / 2f
+            if (blockHeightPx(mid, includeNotification) <= heightPx) low = mid else high = mid
+        }
+        return low
+    }
+
+    private fun fitToHeight(heightPx: Int) {
+        if (heightPx <= 0) return
+        val wanted = sizeSetting.coerceIn(MIN_TEXT_SCALE, MAX_TEXT_SCALE)
+        val four = largestFittingScale(heightPx, includeNotification = true)
+        if (four != null) {
+            applyScale(minOf(wanted, four))
+            notificationAllowed = true
+            updateNotificationVisibility()
+            return
+        }
+        val three = largestFittingScale(heightPx, includeNotification = false)
+        applyScale(minOf(wanted, three ?: MIN_TEXT_SCALE))
+        notificationAllowed = false
+        updateNotificationVisibility()
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        if (h <= 0) return
-        val designPx = DESIGN_HEIGHT_DP * resources.displayMetrics.density
-        applyTextScale((h / designPx).coerceIn(1f, MAX_HEIGHT_SCALE))
+        fitToHeight(h)
     }
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
 
     private var targetsJob: Job? = null
+    private var notificationAllowed = true
+    private var notificationText: String = ""
 
     /**
      * Reads the launcher's own notification listener - the one that already feeds the dots and
@@ -191,8 +238,9 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
             .filter { (it.notification.flags and Notification.FLAG_GROUP_SUMMARY) == 0 }
             .maxByOrNull { it.postTime }
         if (newest == null) {
-            notificationView.visibility = View.GONE
+            notificationText = ""
             notificationView.text = null
+            updateNotificationVisibility()
             return
         }
         val title = newest.notification.extras
@@ -201,12 +249,15 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
             ?.takeIf { it.isNotBlank() }
         val app = appLabel(newest.packageName)
         val text = listOfNotNull(app, title).joinToString(NOTIFICATION_SEPARATOR)
-        if (text.isBlank()) {
-            notificationView.visibility = View.GONE
-        } else {
-            notificationView.text = text
-            notificationView.visibility = View.VISIBLE
-        }
+        notificationText = text
+        notificationView.text = text
+        updateNotificationVisibility()
+    }
+
+    /** Shown only when there is something to say and the block has the room for a whole line. */
+    private fun updateNotificationVisibility() {
+        val visible = notificationAllowed && notificationText.isNotBlank()
+        notificationView.visibility = if (visible) View.VISIBLE else View.GONE
     }
 
     /**

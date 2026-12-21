@@ -26,6 +26,8 @@
     <string name="drawer_sections_label">أقسام</string>
     <string name="drawer_sections_description">إظهار حرف في بداية كل مجموعة من التطبيقات</string>
     <string name="drawer_merge_small_sections_label">دمج الأقسام الصغيرة</string>
+    <string name="drawer_letter_rail_label">شريط الحروف بدون أقسام</string>
+    <string name="drawer_letter_rail_description">يُظهر شريط الحروف من A إلى Z على قائمة التطبيقات بدون أقسام، لتنتقل إلى أول تطبيق يبدأ بالحرف. يعمل فقط عندما تكون رؤوس الأقسام مغلقة.</string>
     <string name="drawer_merge_small_sections_description">تنضم مجموعات التطبيق الواحد أو الاثنين إلى القسم الذي قبلها، فلا يحصل تطبيق واحد على حرف خاص به. ويظل شريط الحروف ينتقل إلى كل حرف.</string>
     <string name="settings_search_label">بحث في الإعدادات</string>
     <string name="settings_search_hint">ابحث في الإعدادات</string>

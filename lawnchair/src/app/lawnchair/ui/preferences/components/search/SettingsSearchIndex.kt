@@ -40,6 +40,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry(R.string.app_drawer_indent_label, R.string.app_drawer_label, AppDrawer),
     SettingsSearchEntry(R.string.top_padding_label, R.string.app_drawer_label, AppDrawer),
     SettingsSearchEntry(R.string.drawer_sections_label, R.string.app_drawer_label, AppDrawer),
+    SettingsSearchEntry(R.string.drawer_letter_rail_label, R.string.app_drawer_label, AppDrawer),
     SettingsSearchEntry(R.string.icon_sizes, R.string.app_drawer_label, AppDrawer),
     SettingsSearchEntry(R.string.label_size, R.string.app_drawer_label, AppDrawer),
     SettingsSearchEntry(R.string.general_label, R.string.general_label, General),

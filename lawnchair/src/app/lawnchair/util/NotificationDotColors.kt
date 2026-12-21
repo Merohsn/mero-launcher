@@ -35,8 +35,14 @@ import com.android.launcher3.Utilities
  * The colour comes from the app's own icon, so a drawer full of dots reads as the apps they
  * belong to instead of as one accent colour. Extraction runs on a small sample of the icon and
  * the result is cached per package and per drawer background, because the drawer asks for it on
- * every bind. Every colour is pushed through a contrast guard: a pale icon on a pale background
- * would otherwise leave an invisible dot.
+ * every bind.
+ *
+ * The dot is drawn over the icon, so the icon's own plate is the surface it has to read against.
+ * A dark or saturated plate gets a pale tint of the icon colour, which is what makes the dot look
+ * like a lighter shade of its app rather than a hole in it. A light plate cannot carry a pale
+ * tint, so there the icon colour is deepened just enough to be seen. Neither case is ever pushed
+ * towards black: the previous guard measured against the drawer as well, and on a dark drawer
+ * that requirement could not be met by any colour, so it darkened solid-colour icons to black.
  */
 object NotificationDotColors {
 
@@ -46,8 +52,26 @@ object NotificationDotColors {
     /** Sampling size for the icon. A dot is a few dp across, so 16 pixels is generous. */
     private const val SAMPLE_SIZE = 16
 
-    /** A dot below this contrast against the drawer background stops being a dot. */
+    /** A dot below this contrast against a light plate stops being a dot. */
     private const val MIN_CONTRAST = 2.0
+
+    /** A plate at or above this luminance is light, so the dot is deepened instead of paled. */
+    private const val LIGHT_PLATE_LUMINANCE = 0.55f
+
+    /** How much lighter a pale dot has to sit than the plate it is drawn on. */
+    private const val MIN_LUMINANCE_GAP = 0.12f
+
+    /** How far a pale dot is lifted above the icon colour's own lightness. */
+    private const val PALE_LIFT = 0.30f
+    private const val PALE_MIN_LIGHTNESS = 0.72f
+    private const val PALE_MAX_LIGHTNESS = 0.90f
+
+    /** Below this saturation a colour has no hue worth keeping, so the dot stays neutral. */
+    private const val NEUTRAL_SATURATION = 0.12f
+
+    /** Step limits, so a colour that cannot reach its target still stops at a sane place. */
+    private const val MAX_DEEPEN_STEPS = 20
+    private const val MAX_PALE_STEPS = 10
 
     private val cache = LruCache<String, Int>(CACHE_SIZE)
 
@@ -65,8 +89,7 @@ object NotificationDotColors {
         cache.get(key)?.let { return it }
         val (sampled, plateColor) = analyse(icon)
         if (sampled == null) return fallback
-        val backgrounds = if (plateColor == null) listOf(background) else listOf(background, plateColor)
-        val visible = keepVisible(sampled, backgrounds)
+        val visible = readable(sampled, plateColor ?: background)
         cache.put(key, visible)
         return visible
     }
@@ -77,7 +100,7 @@ object NotificationDotColors {
             ColorOption.Default
     }.getOrDefault(false)
 
-    /** The colour the dots actually sit on, so the guard measures the right background. */
+    /** The colour a dot sits on when the icon has no plate of its own. */
     private fun drawerBackground(context: Context): Int = runCatching {
         ColorUtils.setAlphaComponent(
             getAllAppsBackgroundColor(
@@ -176,26 +199,51 @@ object NotificationDotColors {
     }
 
     /**
-     * Lifts or deepens [color] until it reads against every one of [backgrounds]: the drawer the
-     * dot sits on and the icon's own plate when it has one. Whichever direction needs the smaller
-     * change wins, so a dot on a white plate gets darker rather than washing out.
+     * The colour the dot is actually drawn in: [color] adjusted so it reads against [surface], the
+     * plate of the icon the dot sits on.
+     *
+     * A dark or saturated plate takes a pale tint of the icon colour, lifted until it sits clearly
+     * above the plate. A light plate takes the icon colour deepened just enough to be seen. The
+     * darkening stops as soon as it is readable, so no icon can end up with a black dot.
      */
-    private fun keepVisible(color: Int, backgrounds: List<Int>): Int {
-        val opaque = ColorUtils.setAlphaComponent(color, 0xFF)
-        fun worst(candidate: Int): Double =
-            backgrounds.minOf { ColorUtils.calculateContrast(candidate, it) }
-        if (worst(opaque) >= MIN_CONTRAST) return opaque
-        var lighter = opaque
-        var darker = opaque
-        repeat(24) {
-            if (worst(lighter) < MIN_CONTRAST) lighter = ColorUtils.blendARGB(lighter, Color.WHITE, 0.15f)
-            if (worst(darker) < MIN_CONTRAST) darker = ColorUtils.blendARGB(darker, Color.BLACK, 0.15f)
+    private fun readable(color: Int, surface: Int): Int {
+        val surfaceLuminance = ColorUtils.calculateLuminance(surface)
+        if (surfaceLuminance >= LIGHT_PLATE_LUMINANCE) {
+            var candidate = color
+            repeat(MAX_DEEPEN_STEPS) {
+                if (ColorUtils.calculateContrast(candidate, surface) >= MIN_CONTRAST) {
+                    return candidate
+                }
+                candidate = ColorUtils.blendARGB(candidate, Color.BLACK, 0.10f)
+            }
+            return candidate
         }
-        return when {
-            worst(lighter) >= MIN_CONTRAST && worst(darker) >= MIN_CONTRAST ->
-                if (worst(lighter) >= worst(darker)) lighter else darker
-            worst(lighter) >= MIN_CONTRAST -> lighter
-            else -> darker
+
+        val hsl = FloatArray(3)
+        ColorUtils.colorToHSL(color, hsl)
+        if (hsl[1] < NEUTRAL_SATURATION) {
+            // A grey or black icon has no hue to keep, so the dot is a light neutral instead.
+            var neutral = ColorUtils.blendARGB(color, Color.WHITE, 0.72f)
+            repeat(MAX_PALE_STEPS) {
+                if (ColorUtils.calculateLuminance(neutral) - surfaceLuminance >= MIN_LUMINANCE_GAP) {
+                    return neutral
+                }
+                neutral = ColorUtils.blendARGB(neutral, Color.WHITE, 0.15f)
+            }
+            return neutral
         }
+
+        val saturation = (hsl[1] * 0.85f).coerceIn(0.22f, 0.92f)
+        var lightness = (hsl[2] + PALE_LIFT).coerceIn(PALE_MIN_LIGHTNESS, PALE_MAX_LIGHTNESS)
+        var pale = ColorUtils.HSLToColor(floatArrayOf(hsl[0], saturation, lightness))
+        repeat(MAX_PALE_STEPS) {
+            if (ColorUtils.calculateLuminance(pale) - surfaceLuminance >= MIN_LUMINANCE_GAP) {
+                return pale
+            }
+            lightness = (lightness + 0.03f).coerceAtMost(0.96f)
+            pale = ColorUtils.HSLToColor(floatArrayOf(hsl[0], saturation, lightness))
+        }
+        return pale
     }
+
 }

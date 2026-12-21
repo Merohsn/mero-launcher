@@ -53,6 +53,19 @@ fun GesturePreferences(
                 label = stringResource(id = R.string.gesture_back_tap),
             )
         }
+        PreferenceGroup(
+            heading = stringResource(id = R.string.gesture_horizontal_label),
+            description = stringResource(id = R.string.gesture_horizontal_description),
+        ) {
+            GestureHandlerPreference(
+                adapter = prefs.swipeLeftGestureHandler.getAdapter(),
+                label = stringResource(id = R.string.gesture_swipe_left),
+            )
+            GestureHandlerPreference(
+                adapter = prefs.swipeRightGestureHandler.getAdapter(),
+                label = stringResource(id = R.string.gesture_swipe_right),
+            )
+        }
         PreferenceGroup(heading = stringResource(id = R.string.sleep_mode_label)) {
             ListPreference(
                 adapter = prefs.sleepMode.getAdapter(),

@@ -927,6 +927,22 @@ class PreferenceManager2 @Inject constructor(
         defaultValue = GestureHandlerConfig.OpenQuickSettings,
     )
 
+    /** Home screen swipe left gesture handler
+     *
+     * Handled by [app.lawnchair.gestures.HorizontalSwipeTouchController] only when the workspace
+     * has no page left to scroll to in that direction, so paging is never taken away.
+     * */
+    val swipeLeftGestureHandler = serializablePreference<GestureHandlerConfig>(
+        key = stringPreferencesKey("swipe_left_gesture_handler"),
+        defaultValue = GestureHandlerConfig.NoOp,
+    )
+
+    /** Home screen swipe right gesture handler, see [swipeLeftGestureHandler]. */
+    val swipeRightGestureHandler = serializablePreference<GestureHandlerConfig>(
+        key = stringPreferencesKey("swipe_right_gesture_handler"),
+        defaultValue = GestureHandlerConfig.NoOp,
+    )
+
     val homePressGestureHandler = serializablePreference<GestureHandlerConfig>(
         key = stringPreferencesKey("home_press_gesture_handler"),
         defaultValue = GestureHandlerConfig.NoOp,

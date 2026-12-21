@@ -680,6 +680,8 @@
     <string name="gesture_back_tap">Back button</string>
     <string name="gesture_swipe_left">Swipe left</string>
     <string name="gesture_swipe_right">Swipe right</string>
+    <string name="gesture_horizontal_label">Swipe left and right</string>
+    <string name="gesture_horizontal_description">Home screen only. A swipe fires when there is no page left to scroll to in that direction, so paging keeps working. Set both to Do nothing to turn them off.</string>
 
     <string name="gesture_handler_no_op">Do nothing</string>
     <string name="gesture_handler_sleep">Sleep</string>

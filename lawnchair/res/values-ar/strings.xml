@@ -76,5 +76,5 @@
     <string name="search_use_launcher_label">استخدم صفحة البحث في المشغّل</string>
     <string name="search_use_launcher_description">عند الإيقاف: يفتح شريط البحث في الشريط السفلي وإيماءة البحث صفحة البحث في تطبيق البحث المختار أعلاه. عند التشغيل: يفتحان صفحة البحث في Mero Launcher.</string>
     <string name="freeze_recent_row_label">تثبيت صف التطبيقات الأخيرة</string>
-    <string name="freeze_recent_row_description">يبقي التطبيقات في أعلى الدرج في مكانها. لم يعد تشغيل تطبيق يحرّكه أو يُدخل تطبيقًا آخر.</string>
+    <string name="freeze_recent_row_description">يبقي التطبيقات في أعلى الدرج في مكانها أثناء تمرير قائمة التطبيقات. تشغيل تطبيق يغيّر التطبيقات المعروضة.</string>
 </resources>

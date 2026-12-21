@@ -840,8 +840,8 @@
     <string name="qsb_hotseat_stroke_color">Outline color</string>
     <string name="corner_radius_label">Corner radius</string>
     <string name="apply_accent_color_label">Apply accent color</string>
-    <string name="freeze_recent_row_label">Freeze the recent row</string>
-    <string name="freeze_recent_row_description">Keeps the apps at the top of the drawer where they are. Launching an app no longer moves it or brings a new one in.</string>
+    <string name="freeze_recent_row_label">Pin the recent row</string>
+    <string name="freeze_recent_row_description">Keeps the apps at the top of the drawer in place while you scroll the app list. Launching an app still changes the apps shown.</string>
     <string name="search_use_launcher_label">Use the launcher search page</string>
     <string name="search_use_launcher_description">Off: the dock search bar and the Search gesture open the search page of the search app you picked above. On: they open the search page in Mero Launcher.</string>
     <string name="search_provider">Search provider</string>

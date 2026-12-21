@@ -50,7 +50,6 @@ class BcSmartspaceView @JvmOverloads constructor(
     private var runningAnimation: Animator? = null
     private var appliedFactor = 0f
     private val originalTextSizes = WeakHashMap<TextView, Float>()
-    private lateinit var readout: TextView
 
     override fun onFinishInflate() {
         super.onFinishInflate()
@@ -81,19 +80,6 @@ class BcSmartspaceView @JvmOverloads constructor(
                 }
             }
         })
-
-        readout = TextView(context).apply {
-            setTextColor(0xE6FFFFFF.toInt())
-            setBackgroundColor(0x59000000)
-            textSize = 7f
-            setPadding(6, 2, 6, 2)
-            isClickable = false
-            isFocusable = false
-        }
-        addView(
-            readout,
-            LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.START),
-        )
 
         val targets = if (previewMode) provider.previewTargets else provider.targets
         repeatOnAttached {
@@ -127,7 +113,6 @@ class BcSmartspaceView @JvmOverloads constructor(
             makeMeasureSpec(availableWidth, EXACTLY),
             makeMeasureSpec(height, EXACTLY),
         )
-        updateReadout(available, height, factor)
     }
 
     /**
@@ -158,16 +143,6 @@ class BcSmartspaceView @JvmOverloads constructor(
                 scaleTextIn(view.getChildAt(index), factor)
             }
         }
-    }
-
-    /** A temporary readout so the cell height and the applied size can be read off the screen. */
-    private fun updateReadout(available: Int, height: Int, factor: Float) {
-        if (previewMode) return
-        val density = resources.displayMetrics.density
-        val cellDp = (available / density).roundToInt()
-        val usedDp = (height / density).roundToInt()
-        val shown = (factor * 100).roundToInt() / 100f
-        readout.text = "cell ${cellDp}dp used ${usedDp}dp x$shown"
     }
 
     private fun sizeFactor(): Float = runCatching {

@@ -53,7 +53,9 @@ fun PreferenceGroup(
         Column(
             modifier = Modifier
                 .padding(horizontal = 16.dp)
-                .clip(MaterialTheme.shapes.large),
+                // Mero Launcher: M3 Expressive containers, the 28dp large container shape the
+                // Android 18 Home settings refresh uses, instead of the 16dp group radius.
+                .clip(MaterialTheme.shapes.extraLarge),
             verticalArrangement = Arrangement.spacedBy(itemSpacing),
         ) {
             content()

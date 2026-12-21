@@ -13,7 +13,7 @@
         <androidx.viewpager.widget.ViewPager
             android:id="@+id/smartspace_card_pager"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/enhanced_smartspace_height"
+            android:layout_height="match_parent"
             android:layout_gravity="center" />
 
         <app.lawnchair.smartspace.PageIndicator

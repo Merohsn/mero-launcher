@@ -38,6 +38,11 @@ suspend fun Launcher.animateToAllApps() {
 suspend fun LawnchairLauncher.openSearchPage() {
     val searchUiManager = appsView.searchUiManager
     searchUiManager.setDirectFocus(true)
-    searchUiManager.editText?.showKeyboard()
     animateToAllApps()
+    // The drawer's search field only shows the zero state and the keyboard once it holds focus,
+    // so focus it after the drawer is on screen rather than before.
+    searchUiManager.editText?.let {
+        it.requestFocus()
+        it.showKeyboard()
+    }
 }

@@ -43,6 +43,8 @@ import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.AppDrawerHapticFeedbackPreference
 import app.lawnchair.ui.preferences.components.NavigationActionPreference
 import app.lawnchair.ui.preferences.components.colorpreference.ColorPreference
+import app.lawnchair.allapps.DrawerTextColor
+import app.lawnchair.ui.preferences.components.controls.ListPreference
 import app.lawnchair.ui.preferences.components.controls.SliderPreference
 import app.lawnchair.ui.preferences.components.controls.SwitchPreference
 import app.lawnchair.ui.preferences.components.controls.SwitchPreferenceWithPreview
@@ -170,6 +172,12 @@ fun AppDrawerPreferences(
                 valueRange = 1.0F..2.0F,
                 step = 0.05F,
                 showAsPercentage = true,
+            )
+            ListPreference(
+                adapter = prefs2.drawerTextColor.getAdapter(),
+                entries = DrawerTextColor.entries(),
+                label = stringResource(id = R.string.drawer_text_color_label),
+                description = stringResource(id = R.string.drawer_text_color_description),
             )
             SwitchPreference(
                 label = stringResource(id = R.string.drawer_sections_label),

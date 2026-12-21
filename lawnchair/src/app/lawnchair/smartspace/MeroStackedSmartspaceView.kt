@@ -216,7 +216,7 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
      */
     private fun isOnlyDate(fragment: String): Boolean {
         val locale = Locale.getDefault()
-        val symbols = android.text.format.DateFormatSymbols.getInstance(locale)
+        val symbols = java.text.DateFormatSymbols.getInstance(locale)
         val names = (symbols.weekdays.asList() + symbols.shortWeekdays.asList() +
             symbols.months.asList() + symbols.shortMonths.asList())
             .filter { it.isNotBlank() }

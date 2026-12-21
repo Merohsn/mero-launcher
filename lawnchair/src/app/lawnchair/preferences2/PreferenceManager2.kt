@@ -606,6 +606,14 @@ class PreferenceManager2 @Inject constructor(
         onSet = { reloadHelper.reloadGrid() },
     )
 
+    // Mero Launcher: the alphabet rail on a drawer without section headers. With the sections on
+    // the rail always shows; this switch decides the plain list only.
+    val drawerLetterRailWithoutSections = preference(
+        key = booleanPreferencesKey(name = "drawer_letter_rail_without_sections"),
+        defaultValue = true,
+        onSet = { reloadHelper.reloadGrid() },
+    )
+
     val homeIconLabelSizeFactor = preference(
         key = floatPreferencesKey(name = "home_icon_label_size_factor"),
         defaultValue = resourceProvider.getFloat(R.dimen.config_default_home_icon_label_size_factor),

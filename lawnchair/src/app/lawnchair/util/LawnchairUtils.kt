@@ -272,11 +272,20 @@ private const val MIN_ACCENT_CONTRAST = 3.0
  * rail is not shown.
  */
 fun alphabetRailInsetPx(context: Context): Int {
-    if (!Flags.letterFastScroller()) {
+    if (!Flags.letterFastScroller() || !alphabetRailEnabled(context)) {
         return 0
     }
-    // The rail is shown over the plain list as well, so it keeps its strip either way.
     return context.resources.getDimensionPixelSize(R.dimen.mero_alphabet_rail_inset)
+}
+
+/**
+ * Mero Launcher: the rail shows with the alphabetical section headers, and on the plain list when
+ * its own switch is on.
+ */
+fun alphabetRailEnabled(context: Context): Boolean {
+    val prefs = PreferenceManager2.getInstance(context)
+    return prefs.drawerSections.firstCached() ||
+        prefs.drawerLetterRailWithoutSections.firstCached()
 }
 
 @Suppress("UNCHECKED_CAST")

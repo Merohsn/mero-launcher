@@ -177,6 +177,14 @@ fun AppDrawerPreferences(
                 adapter = prefs2.drawerSections.getAdapter(),
             )
             val drawerSectionsAdapter = prefs2.drawerSections.getAdapter()
+            // Mero Launcher: the rail on the plain list only matters while the headers are off.
+            ExpandAndShrink(visible = !drawerSectionsAdapter.state.value) {
+                SwitchPreference(
+                    label = stringResource(id = R.string.drawer_letter_rail_label),
+                    description = stringResource(id = R.string.drawer_letter_rail_description),
+                    adapter = prefs2.drawerLetterRailWithoutSections.getAdapter(),
+                )
+            }
             ExpandAndShrink(visible = drawerSectionsAdapter.state.value) {
                 SwitchPreference(
                     label = stringResource(id = R.string.drawer_merge_small_sections_label),

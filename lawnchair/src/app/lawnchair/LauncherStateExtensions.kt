@@ -28,3 +28,16 @@ suspend fun Launcher.animateToAllApps() {
         cont.invokeOnCancellation { anim.cancel() }
     }
 }
+
+/**
+ * Opens Mero Launcher's own search page: the app drawer with the search field focused.
+ *
+ * The dock search bar and the Search gesture use this by default, so a tap lands on the
+ * launcher's own search instead of handing off to the search app.
+ */
+suspend fun LawnchairLauncher.openSearchPage() {
+    val searchUiManager = appsView.searchUiManager
+    searchUiManager.setDirectFocus(true)
+    searchUiManager.editText?.showKeyboard()
+    animateToAllApps()
+}

@@ -120,6 +120,11 @@ fun DockSearchPreference(
                                         .name,
                                 ),
                             )
+                            SwitchPreference(
+                                adapter = prefs2.openSearchAppOnTap.getAdapter(),
+                                label = stringResource(R.string.search_open_app_label),
+                                description = stringResource(R.string.search_open_app_description),
+                            )
                         }
                         PreferenceGroup(
                             heading = stringResource(R.string.style),

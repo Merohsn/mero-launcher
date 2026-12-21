@@ -112,13 +112,14 @@ class LawnQsbLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
                             onQsbClick = {
                                 val launcher = context.launcher
                                 launcher.lifecycleScope.launch {
-                                    // A tap opens the launcher's own search page. Handing the tap
-                                    // to the search app is the explicit choice, and the styling
-                                    // preference no longer decides where a tap goes.
-                                    if (prefs2.openSearchAppOnTap.firstCached()) {
-                                        searchProvider.launch(launcher)
-                                    } else {
+                                    // A tap opens the provider's own search page, the field ready,
+                                    // rather than its app home. The launcher's own search page is
+                                    // the explicit choice, and the styling preference no longer
+                                    // decides where a tap goes.
+                                    if (prefs2.useLauncherSearchOnTap.firstCached()) {
                                         launcher.openSearchPage()
+                                    } else {
+                                        searchProvider.launchSearchPage(launcher)
                                     }
                                 }
                             },

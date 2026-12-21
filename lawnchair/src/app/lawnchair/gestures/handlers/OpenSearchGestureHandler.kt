@@ -11,11 +11,11 @@ class OpenSearchGestureHandler(context: Context) : GestureHandler(context) {
 
     override suspend fun onTrigger(launcher: LawnchairLauncher) {
         val prefs = PreferenceManager2.getInstance(launcher)
-        if (prefs.openSearchAppOnTap.firstCached()) {
-            val searchProvider = LawnQsbLayout.getSearchProvider(launcher, prefs)
-            searchProvider.launch(launcher)
-        } else {
+        if (prefs.useLauncherSearchOnTap.firstCached()) {
             launcher.openSearchPage()
+        } else {
+            val searchProvider = LawnQsbLayout.getSearchProvider(launcher, prefs)
+            searchProvider.launchSearchPage(launcher)
         }
     }
 }

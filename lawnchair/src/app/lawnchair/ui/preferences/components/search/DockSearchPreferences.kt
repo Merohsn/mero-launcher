@@ -121,9 +121,9 @@ fun DockSearchPreference(
                                 ),
                             )
                             SwitchPreference(
-                                adapter = prefs2.openSearchAppOnTap.getAdapter(),
-                                label = stringResource(R.string.search_open_app_label),
-                                description = stringResource(R.string.search_open_app_description),
+                                adapter = prefs2.useLauncherSearchOnTap.getAdapter(),
+                                label = stringResource(R.string.search_use_launcher_label),
+                                description = stringResource(R.string.search_use_launcher_description),
                             )
                         }
                         PreferenceGroup(

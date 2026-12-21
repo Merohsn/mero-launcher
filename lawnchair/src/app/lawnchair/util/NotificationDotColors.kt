@@ -63,8 +63,10 @@ object NotificationDotColors {
         val background = drawerBackground(context)
         val key = packageName + "|" + background
         cache.get(key)?.let { return it }
-        val sampled = sample(icon) ?: return fallback
-        val visible = keepVisible(sampled, background)
+        val (sampled, plateColor) = analyse(icon)
+        if (sampled == null) return fallback
+        val backgrounds = if (plateColor == null) listOf(background) else listOf(background, plateColor)
+        val visible = keepVisible(sampled, backgrounds)
         cache.put(key, visible)
         return visible
     }
@@ -86,19 +88,48 @@ object NotificationDotColors {
         )
     }.getOrDefault(if (Utilities.isDarkTheme(context)) Color.BLACK else Color.WHITE)
 
-    /** Draws the icon into a small bitmap and returns the colour that stands for it. */
-    private fun sample(icon: Drawable): Int? {
+    /**
+     * Draws the icon once into a small bitmap and returns the colour that stands for it, together
+     * with the colour of its own plate. Null plate means the icon has no opaque edge.
+     */
+    private fun analyse(icon: Drawable): Pair<Int?, Int?> {
         val bitmap = Bitmap.createBitmap(SAMPLE_SIZE, SAMPLE_SIZE, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val previousBounds = Rect(icon.bounds)
         return try {
             icon.bounds = Rect(0, 0, SAMPLE_SIZE, SAMPLE_SIZE)
             icon.draw(canvas)
-            dominant(bitmap)
+            dominant(bitmap) to edgeColor(bitmap)
         } finally {
             icon.bounds = previousBounds
             bitmap.recycle()
         }
+    }
+
+    /**
+     * The colour of the icon's own plate, taken from its edge: the dot is drawn on the icon, not on
+     * the drawer, so a white plate needs a dot that reads against white. Null when the icon has no
+     * opaque edge, which leaves the drawer background as the only thing to read against.
+     */
+    private fun edgeColor(bitmap: Bitmap): Int? {
+        val pixels = IntArray(SAMPLE_SIZE * SAMPLE_SIZE)
+        bitmap.getPixels(pixels, 0, SAMPLE_SIZE, 0, 0, SAMPLE_SIZE, SAMPLE_SIZE)
+        val counts = HashMap<Int, Int>()
+        for (y in 0 until SAMPLE_SIZE) {
+            for (x in 0 until SAMPLE_SIZE) {
+                val onEdge = x < 2 || y < 2 || x >= SAMPLE_SIZE - 2 || y >= SAMPLE_SIZE - 2
+                if (!onEdge) continue
+                val pixel = pixels[y * SAMPLE_SIZE + x]
+                if (Color.alpha(pixel) < 200) continue
+                val key = Color.rgb(
+                    (Color.red(pixel) / 16) * 16,
+                    (Color.green(pixel) / 16) * 16,
+                    (Color.blue(pixel) / 16) * 16,
+                )
+                counts[key] = (counts[key] ?: 0) + 1
+            }
+        }
+        return counts.maxByOrNull { it.value }?.key
     }
 
     /**
@@ -144,17 +175,27 @@ object NotificationDotColors {
         )
     }
 
-    /** Lifts or deepens [color] until it reads against [background]. */
-    private fun keepVisible(color: Int, background: Int): Int {
+    /**
+     * Lifts or deepens [color] until it reads against every one of [backgrounds]: the drawer the
+     * dot sits on and the icon's own plate when it has one. Whichever direction needs the smaller
+     * change wins, so a dot on a white plate gets darker rather than washing out.
+     */
+    private fun keepVisible(color: Int, backgrounds: List<Int>): Int {
         val opaque = ColorUtils.setAlphaComponent(color, 0xFF)
-        if (ColorUtils.calculateContrast(opaque, background) >= MIN_CONTRAST) return opaque
-        val towardsLight = ColorUtils.calculateLuminance(background) < 0.5
-        val target = if (towardsLight) Color.WHITE else Color.BLACK
-        var result = opaque
+        fun worst(candidate: Int): Double =
+            backgrounds.minOf { ColorUtils.calculateContrast(candidate, it) }
+        if (worst(opaque) >= MIN_CONTRAST) return opaque
+        var lighter = opaque
+        var darker = opaque
         repeat(24) {
-            result = ColorUtils.blendARGB(result, target, 0.15f)
-            if (ColorUtils.calculateContrast(result, background) >= MIN_CONTRAST) return result
+            if (worst(lighter) < MIN_CONTRAST) lighter = ColorUtils.blendARGB(lighter, Color.WHITE, 0.15f)
+            if (worst(darker) < MIN_CONTRAST) darker = ColorUtils.blendARGB(darker, Color.BLACK, 0.15f)
         }
-        return result
+        return when {
+            worst(lighter) >= MIN_CONTRAST && worst(darker) >= MIN_CONTRAST ->
+                if (worst(lighter) >= worst(darker)) lighter else darker
+            worst(lighter) >= MIN_CONTRAST -> lighter
+            else -> darker
+        }
     }
 }

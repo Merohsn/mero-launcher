@@ -54,6 +54,7 @@ import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.firstCached
 import app.lawnchair.theme.color.ColorOption
 import app.lawnchair.theme.color.tokens.ColorTokens
+import app.lawnchair.wallpaper.WallpaperColorsCompat
 import app.lawnchair.wallpaper.WallpaperManagerCompat
 import com.android.launcher3.BaseActivity
 import com.android.launcher3.BuildConfig
@@ -173,11 +174,44 @@ fun overrideAllAppsTextColor(textView: TextView) {
  * drawer over a light wallpaper gets dark text even when the launcher theme is dark.
  */
 fun allAppsTextColor(context: Context): Int =
-    if (ColorUtils.calculateLuminance(effectiveDrawerBackground(context)) > TEXT_DARK_BELOW) {
-        DRAWER_TEXT_ON_LIGHT
-    } else {
-        DRAWER_TEXT_ON_DARK
+    if (drawerIsLight(context)) DRAWER_TEXT_ON_LIGHT else DRAWER_TEXT_ON_DARK
+
+/**
+ * Whether the drawer reads as light, and so takes dark text.
+ *
+ * The drawer is translucent by default, so most of what is behind the text is the wallpaper. The
+ * platform already answers whether dark text reads over it, and that answer is used while the
+ * wallpaper shows through. The drawer's own tint only wins where it is opaque enough to be what is
+ * actually seen. With no wallpaper colours to ask about, the composite of tint over wallpaper is
+ * used as before.
+ */
+private fun drawerIsLight(context: Context): Boolean {
+    val opacity = PreferenceManager.getInstance(context).drawerOpacity.get()
+    val tint = ColorUtils.setAlphaComponent(
+        getAllAppsBaseColor(context, ColorTokens.AllAppsScrimColor.resolveColor(context)),
+        0xFF,
+    )
+    val tintIsLight = ColorUtils.calculateLuminance(tint) > TEXT_DARK_BELOW
+    if (opacity >= TINT_DOMINANT_OPACITY) {
+        // Almost nothing of the wallpaper shows, so the tint is the background.
+        return tintIsLight
     }
+    val colors = runCatching {
+        WallpaperManagerCompat.INSTANCE.get(context).wallpaperColors
+    }.getOrNull() ?: return ColorUtils.calculateLuminance(effectiveDrawerBackground(context)) >
+        TEXT_DARK_BELOW
+
+    val composite = ColorUtils.compositeColors(
+        getAllAppsBackgroundColor(context, ColorTokens.AllAppsScrimColor.resolveColor(context)),
+        colors.primaryColor,
+    )
+    val compositeIsLight = ColorUtils.calculateLuminance(composite) > TEXT_DARK_BELOW
+    if (opacity >= TINT_LEADING_OPACITY && compositeIsLight == tintIsLight) {
+        // A strong tint that agrees with what is composited is doing the work, not the wallpaper.
+        return compositeIsLight
+    }
+    return (colors.colorHints and WallpaperColorsCompat.HINT_SUPPORTS_DARK_TEXT) != 0
+}
 
 /**
  * The colour the drawer's text actually sits on: the drawer's tint, at the opacity it is drawn
@@ -205,6 +239,12 @@ private const val DRAWER_TEXT_ON_DARK = 0xFFFFFFFF.toInt()
  */
 private const val TEXT_DARK_BELOW = 0.179
 
+/** Above this the drawer is its own colour and the wallpaper barely shows through. */
+private const val TINT_DOMINANT_OPACITY = 0.85f
+
+/** Above this a tint that agrees with the composite is the stronger signal of the two. */
+private const val TINT_LEADING_OPACITY = 0.6f
+
 /** Fill colour of the fast-scroll letter bubble: light on a dark drawer, dark on a light one. */
 fun fastScrollPopupFillColor(context: Context): Int =
     if (drawerBackgroundLuminance(context) > 0.5) POPUP_FILL_ON_LIGHT else POPUP_FILL_ON_DARK
@@ -214,7 +254,7 @@ fun fastScrollPopupTextColor(context: Context): Int =
     if (drawerBackgroundLuminance(context) > 0.5) Color.WHITE else Color.BLACK
 
 private fun drawerBackgroundLuminance(context: Context): Double =
-    ColorUtils.calculateLuminance(effectiveDrawerBackground(context))
+    if (drawerIsLight(context)) 1.0 else 0.0
 
 private const val POPUP_FILL_ON_DARK = 0xFFFFFFFF.toInt()
 private const val POPUP_FILL_ON_LIGHT = 0xFF1C1C1E.toInt()

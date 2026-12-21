@@ -367,8 +367,12 @@ public class FloatingHeaderView extends LinearLayout implements
                 row.setVerticalScroll(0, true /* isScrolledOut */);
             }
         } else {
+            // Mero Launcher: the rows only ever move up as well. Passing the uncapped offset
+            // here let a positive one through, which drew the suggested-apps row a scroll's
+            // worth of pixels lower than the header that holds it, leaving a band above it.
+            int rowScroll = Math.min(0, uncappedTranslationY);
             for (FloatingHeaderRow row : mAllRows) {
-                row.setVerticalScroll(uncappedTranslationY, false /* isScrolledOut */);
+                row.setVerticalScroll(rowScroll, false /* isScrolledOut */);
             }
         }
 

@@ -7,6 +7,7 @@ import android.animation.ObjectAnimator
 import android.content.Context
 import android.text.TextUtils
 import android.util.AttributeSet
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.View.MeasureSpec.EXACTLY
@@ -16,6 +17,7 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.core.view.isVisible
 import androidx.viewpager.widget.ViewPager
 import app.lawnchair.preferences2.PreferenceManager2
@@ -25,7 +27,7 @@ import app.lawnchair.smartspace.provider.SmartspaceProvider
 import app.lawnchair.util.repeatOnAttached
 import com.android.launcher3.R
 import com.android.launcher3.util.Themes
-import kotlin.math.abs
+import java.util.WeakHashMap
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.launchIn
@@ -46,6 +48,9 @@ class BcSmartspaceView @JvmOverloads constructor(
     private var scrollState = ViewPager.SCROLL_STATE_IDLE
     private var pendingTargets: List<SmartspaceTarget>? = null
     private var runningAnimation: Animator? = null
+    private var appliedFactor = 0f
+    private val originalTextSizes = WeakHashMap<TextView, Float>()
+    private lateinit var readout: TextView
 
     override fun onFinishInflate() {
         super.onFinishInflate()
@@ -77,6 +82,19 @@ class BcSmartspaceView @JvmOverloads constructor(
             }
         })
 
+        readout = TextView(context).apply {
+            setTextColor(0xE6FFFFFF.toInt())
+            setBackgroundColor(0x59000000)
+            textSize = 7f
+            setPadding(6, 2, 6, 2)
+            isClickable = false
+            isFocusable = false
+        }
+        addView(
+            readout,
+            LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.START),
+        )
+
         val targets = if (previewMode) provider.previewTargets else provider.targets
         repeatOnAttached {
             viewPager.adapter = adapter
@@ -89,35 +107,67 @@ class BcSmartspaceView @JvmOverloads constructor(
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val available = MeasureSpec.getSize(heightMeasureSpec)
         val availableWidth = MeasureSpec.getSize(widthMeasureSpec)
-        val smartspaceHeight =
-            context.resources.getDimensionPixelSize(R.dimen.enhanced_smartspace_height)
         if (available <= 0 || availableWidth <= 0) {
             super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-            scaleX = 1f
-            scaleY = 1f
             return
         }
 
-        // The size setting decides how much of its cell the strip fills. It can never grow past
-        // the height the workspace gives it, so a large setting on a short cell shrinks back to
-        // the cell instead of spilling over the icons below.
-        val room = available.toFloat() / smartspaceHeight.toFloat()
-        val scale = min(sizeFactor(), room).coerceAtLeast(0.5f)
-        if (abs(scale - 1f) < 0.01f) {
-            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-            scaleX = 1f
-            scaleY = 1f
-            return
+        // The size setting scales the strip's text, and the strip fills the cell the workspace
+        // gives it. Scaling the whole view instead meant the strip was shrunk to fit a cell that
+        // is shorter than its design height, and because the setting was capped by that same
+        // shrink every step from Normal upwards came out at the same size.
+        val factor = fittedSizeFactor(available)
+        if (factor != appliedFactor) {
+            appliedFactor = factor
+            applyTextScale(factor)
         }
-
+        val designHeight = resources.getDimensionPixelSize(R.dimen.enhanced_smartspace_height)
+        val height = min(available, (designHeight * factor).roundToInt())
         super.onMeasure(
-            makeMeasureSpec((availableWidth / scale).roundToInt(), EXACTLY),
-            makeMeasureSpec(smartspaceHeight, EXACTLY),
+            makeMeasureSpec(availableWidth, EXACTLY),
+            makeMeasureSpec(height, EXACTLY),
         )
-        scaleX = scale
-        scaleY = scale
-        pivotX = 0f
-        pivotY = smartspaceHeight.toFloat() / 2f
+        updateReadout(available, height, factor)
+    }
+
+    /**
+     * The size setting, held back to what the cell can actually show: the text block at its
+     * design size needs [SIZE_BASE_DP] dp, so a cell shorter than that shrinks the strip instead
+     * of clipping it.
+     */
+    private fun fittedSizeFactor(available: Int): Float {
+        val base = SIZE_BASE_DP * resources.displayMetrics.density
+        val fits = available / base
+        return min(sizeFactor(), fits).coerceIn(MIN_SIZE_FACTOR, MAX_SIZE_FACTOR)
+    }
+
+    /** Scales every text in the strip, so all cards follow the setting, not only the first one. */
+    private fun applyTextScale(factor: Float) {
+        scaleTextIn(viewPager, factor)
+        scaleTextIn(itemRow, factor)
+    }
+
+    private fun scaleTextIn(view: View, factor: Float) {
+        if (view is TextView) {
+            val density = resources.displayMetrics.scaledDensity
+            val originalSp = originalTextSizes.getOrPut(view) { view.textSize / density }
+            view.setTextSize(TypedValue.COMPLEX_UNIT_SP, originalSp * factor)
+        }
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) {
+                scaleTextIn(view.getChildAt(index), factor)
+            }
+        }
+    }
+
+    /** A temporary readout so the cell height and the applied size can be read off the screen. */
+    private fun updateReadout(available: Int, height: Int, factor: Float) {
+        if (previewMode) return
+        val density = resources.displayMetrics.density
+        val cellDp = (available / density).roundToInt()
+        val usedDp = (height / density).roundToInt()
+        val shown = (factor * 100).roundToInt() / 100f
+        readout.text = "cell ${cellDp}dp used ${usedDp}dp x$shown"
     }
 
     private fun sizeFactor(): Float = runCatching {
@@ -132,6 +182,12 @@ class BcSmartspaceView @JvmOverloads constructor(
         if (adapter.count > 1 && scrollState != ViewPager.SCROLL_STATE_IDLE) {
             pendingTargets = targets
             return
+        }
+
+        // Cards are inflated while the targets are bound, so the scale is applied once the
+        // binding for this update has run.
+        if (appliedFactor > 0f) {
+            post { applyTextScale(appliedFactor) }
         }
 
         val sortedTargets = targets.sortedByDescending { it.score }.toMutableList()
@@ -180,7 +236,8 @@ class BcSmartspaceView @JvmOverloads constructor(
         itemRow.removeAllViews()
 
         val textColor = Themes.getAttrColor(context, R.attr.workspaceTextColor)
-        val iconSize = resources.getDimensionPixelSize(R.dimen.enhanced_smartspace_icon_size)
+        val iconSize = (resources.getDimensionPixelSize(R.dimen.enhanced_smartspace_icon_size) *
+            (if (appliedFactor > 0f) appliedFactor else 1f)).roundToInt()
         val gap = (14 * resources.displayMetrics.density).roundToInt()
 
         for (target in targets) {
@@ -261,5 +318,12 @@ class BcSmartspaceView @JvmOverloads constructor(
         })
         runningAnimation = animator
         animator.start()
+    }
+
+    companion object {
+        /** Height the strip's text needs at the design size, in dp. */
+        private const val SIZE_BASE_DP = 48f
+        private const val MIN_SIZE_FACTOR = 0.6f
+        private const val MAX_SIZE_FACTOR = 2f
     }
 }

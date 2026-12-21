@@ -9,13 +9,13 @@
     <androidx.viewpager.widget.ViewPager
         android:id="@+id/smartspace_card_pager"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/enhanced_smartspace_height"
+        android:layout_height="match_parent"
         android:layout_gravity="center" />
 
     <include
         layout="@layout/smartspace_item_row"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/enhanced_smartspace_height" />
+        android:layout_height="match_parent" />
 
     <app.lawnchair.smartspace.PageIndicator
         android:id="@+id/smartspace_page_indicator"

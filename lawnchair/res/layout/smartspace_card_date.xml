@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:baselineAligned="false"
-    android:paddingTop="@dimen/enhanced_smartspace_padding_top">
+    android:paddingTop="4dp">
 
     <RelativeLayout
         android:layout_width="0dp"

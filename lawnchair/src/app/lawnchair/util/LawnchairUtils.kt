@@ -49,6 +49,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.luminance
 import androidx.core.os.UserManagerCompat
+import app.lawnchair.allapps.DrawerTextColor
 import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.firstCached
@@ -186,6 +187,11 @@ fun allAppsTextColor(context: Context): Int =
  * used as before.
  */
 private fun drawerIsLight(context: Context): Boolean {
+    when (PreferenceManager2.getInstance(context).drawerTextColor.firstCached()) {
+        DrawerTextColor.DARK -> return true
+        DrawerTextColor.LIGHT -> return false
+        DrawerTextColor.AUTO -> Unit
+    }
     val opacity = PreferenceManager.getInstance(context).drawerOpacity.get()
     val tint = ColorUtils.setAlphaComponent(
         getAllAppsBaseColor(context, ColorTokens.AllAppsScrimColor.resolveColor(context)),
@@ -256,6 +262,17 @@ fun fastScrollPopupTextColor(context: Context): Int =
 private fun drawerBackgroundLuminance(context: Context): Double =
     if (drawerIsLight(context)) 1.0 else 0.0
 
+/**
+ * Background the rail's accent is measured against. A forced text colour means the background is
+ * whatever that colour needs, so the rail keeps reading with the labels.
+ */
+private fun drawerContrastBackground(context: Context): Int =
+    when (PreferenceManager2.getInstance(context).drawerTextColor.firstCached()) {
+        DrawerTextColor.DARK -> 0xFFFFFFFF.toInt()
+        DrawerTextColor.LIGHT -> 0xFF000000.toInt()
+        DrawerTextColor.AUTO -> effectiveDrawerBackground(context)
+    }
+
 private const val POPUP_FILL_ON_DARK = 0xFFFFFFFF.toInt()
 private const val POPUP_FILL_ON_LIGHT = 0xFF1C1C1E.toInt()
 
@@ -279,7 +296,7 @@ data class AlphabetRailColors(
  * stands in for it.
  */
 fun alphabetRailColors(context: Context): AlphabetRailColors {
-    val background = effectiveDrawerBackground(context)
+    val background = drawerContrastBackground(context)
     val accent = Themes.getColorAccent(context)
     val label = allAppsTextColor(context)
     val accentReads = ColorUtils.calculateContrast(accent, background) >= MIN_ACCENT_CONTRAST

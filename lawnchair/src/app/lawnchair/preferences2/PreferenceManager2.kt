@@ -28,6 +28,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import app.lawnchair.allapps.DrawerTextColor
 import app.lawnchair.animation.FolderAnimationSpeed
 import app.lawnchair.data.Converters
 import app.lawnchair.font.FontCache
@@ -611,6 +612,16 @@ class PreferenceManager2 @Inject constructor(
     val drawerLetterRailWithoutSections = preference(
         key = booleanPreferencesKey(name = "drawer_letter_rail_without_sections"),
         defaultValue = true,
+        onSet = { reloadHelper.reloadGrid() },
+    )
+
+    // Mero Launcher: the drawer's text colour. Auto follows the background behind the drawer;
+    // Dark and Light force it whatever the background is.
+    val drawerTextColor = preference(
+        key = stringPreferencesKey(name = "drawer_text_color"),
+        defaultValue = DrawerTextColor.AUTO,
+        parse = { DrawerTextColor.fromString(it) },
+        save = { it.toString() },
         onSet = { reloadHelper.reloadGrid() },
     )
 

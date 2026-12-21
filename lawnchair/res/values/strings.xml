@@ -1139,6 +1139,11 @@
     <string name="drawer_sections_label">Sections</string>
     <string name="drawer_sections_description">Show a letter header at the start of each group of apps</string>
     <string name="drawer_merge_small_sections_label">Merge small sections</string>
+    <string name="drawer_text_color_label">Drawer text colour</string>
+    <string name="drawer_text_color_description">Auto picks dark or light text from what is behind the drawer. Dark forces near-black text, Light forces white.</string>
+    <string name="drawer_text_color_auto">Auto</string>
+    <string name="drawer_text_color_dark">Dark</string>
+    <string name="drawer_text_color_light">Light</string>
     <string name="drawer_letter_rail_label">Alphabet rail without sections</string>
     <string name="drawer_letter_rail_description">Shows the A to Z rail on the plain app list, so you can jump to the first app of a letter. It only applies while the section headers are off.</string>
     <string name="drawer_merge_small_sections_description">Groups of one or two apps join the section before them, so a single app does not get its own letter header. The letter rail still jumps to each letter.</string>

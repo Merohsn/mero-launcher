@@ -33,6 +33,8 @@ import app.lawnchair.smartspace.model.SmartspaceTarget
 import com.android.launcher3.notification.NotificationListener
 import com.android.launcher3.util.PackageUserKey
 import com.android.launcher3.notification.NotificationKeyData
+import app.lawnchair.preferences2.PreferenceManager2
+import app.lawnchair.preferences2.firstCached
 import app.lawnchair.smartspace.provider.SmartspaceProvider
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -98,6 +100,7 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
                 visibility = View.GONE
             },
         )
+        applyTextScale(1f)
 
         updateClock()
     }
@@ -131,6 +134,29 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
         weatherRow.addView(weatherIcon)
         weatherRow.addView(weatherText)
         return weatherRow
+    }
+
+    /**
+     * The type follows the cell: a taller strip, from a larger row span, uses the room instead of
+     * staying cramped, and the size setting scales it further. Both are capped so a tall strip
+     * cannot grow text without limit.
+     */
+    private fun applyTextScale(extra: Float) {
+        val setting = runCatching {
+            PreferenceManager2.getInstance(context).smartspaceSizeFactor.firstCached()
+        }.getOrDefault(1f)
+        val factor = (setting * extra).coerceIn(MIN_TEXT_SCALE, MAX_TEXT_SCALE)
+        timeView.setTextSize(TypedValue.COMPLEX_UNIT_SP, TIME_SIZE_SP * factor)
+        dayView.setTextSize(TypedValue.COMPLEX_UNIT_SP, DAY_SIZE_SP * factor)
+        weatherText.setTextSize(TypedValue.COMPLEX_UNIT_SP, DAY_SIZE_SP * factor)
+        notificationView.setTextSize(TypedValue.COMPLEX_UNIT_SP, NOTIFICATION_SIZE_SP * factor)
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if (h <= 0) return
+        val designPx = DESIGN_HEIGHT_DP * resources.displayMetrics.density
+        applyTextScale((h / designPx).coerceIn(1f, MAX_HEIGHT_SCALE))
     }
 
     private fun dp(value: Int): Int =
@@ -181,6 +207,32 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
             notificationView.text = text
             notificationView.visibility = View.VISIBLE
         }
+    }
+
+    /**
+     * True when a fragment is nothing but a date: weekday and month names in the current locale,
+     * digits, and separators. A single name on its own is not enough, so a city called May or a
+     * month-like word is left alone.
+     */
+    private fun isOnlyDate(fragment: String): Boolean {
+        val locale = Locale.getDefault()
+        val symbols = android.text.format.DateFormatSymbols.getInstance(locale)
+        val names = (symbols.weekdays.asList() + symbols.shortWeekdays.asList() +
+            symbols.months.asList() + symbols.shortMonths.asList())
+            .filter { it.isNotBlank() }
+            .map { it.lowercase(locale) }
+            .sortedByDescending { it.length }
+        var rest = fragment.lowercase(locale)
+        var dateNames = 0
+        for (name in names) {
+            if (rest.contains(name)) {
+                rest = rest.replace(name, " ")
+                dateNames++
+            }
+        }
+        val hasDigits = rest.any { it.isDigit() }
+        rest = rest.filterNot { it.isDigit() || it.isWhitespace() || it in DATE_SEPARATORS }
+        return rest.isEmpty() && (dateNames >= 2 || (dateNames >= 1 && hasDigits))
     }
 
     private fun appLabel(packageName: String): String? = appLabels.getOrPut(packageName) {
@@ -235,10 +287,16 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
         weatherIcon.visibility = if (icon != null) View.VISIBLE else View.GONE
 
         // The temperature comes from the source as it is; the extra texts are whatever else that
-        // widget drew, in the order it drew them.
+        // widget drew, in the order it drew them. A fragment that only repeats the day line above
+        // is dropped, so the date is not printed twice - but only while that line is shown, and
+        // only when the fragment carries nothing but a date, so a city that reads like one stays.
+        val dayShown = dayView.visibility == View.VISIBLE
+        val extras = weather?.extras?.getStringArrayList(EXTRA_DETAILS).orEmpty()
+            .filter { it.isNotBlank() }
+            .filterNot { dayShown && isOnlyDate(it) }
         val parts = buildList {
             weather?.subtitle?.toString()?.takeIf { it.isNotBlank() }?.let(::add)
-            weather?.extras?.getStringArrayList(EXTRA_DETAILS)?.filter { it.isNotBlank() }?.let(::addAll)
+            addAll(extras)
         }
         weatherText.text = parts.joinToString(SEPARATOR)
         weatherText.visibility = if (parts.isEmpty() && icon == null) View.GONE else View.VISIBLE
@@ -253,6 +311,11 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
         private const val ICON_SIZE_DP = 14
         private const val NOTIFICATION_SIZE_SP = 10f
         private const val NOTIFICATION_SEPARATOR = " · "
+        private const val DESIGN_HEIGHT_DP = 68f
+        private const val MAX_HEIGHT_SCALE = 1.6f
+        private const val MIN_TEXT_SCALE = 0.8f
+        private const val MAX_TEXT_SCALE = 2f
+        private val DATE_SEPARATORS = charArrayOf(',', '.', '-', '/', ':', '|', '(', ')', '\u060C')
         private const val SEPARATOR = " · "
     }
 }

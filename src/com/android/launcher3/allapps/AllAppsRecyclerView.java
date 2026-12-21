@@ -357,11 +357,9 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
         Context context = getContext();
         ActivityAllAppsContainerView<?> allAppsContainerView =
                 ActivityContext.lookupContext(context).getAppsView();
-        // Mero Launcher: the letter rail belongs to the alphabetical sections, so it is only
-        // shown while those headers are on, and not over search results.
-        if (allAppsContainerView.isSearching()
-                || !PreferenceCacheExtensionsKt.firstCached(
-                        PreferenceManager2.getInstance(context).getDrawerSections())) {
+        // Mero Launcher: the letter rail is shown whenever the drawer is listing apps, with or
+        // without the alphabetical section headers, and never over search results.
+        if (allAppsContainerView.isSearching()) {
             if (mLetterList != null && mLetterList.getVisibility() != INVISIBLE) {
                 mLetterList.setVisibility(INVISIBLE);
                 allAppsContainerView.onAlphabetRailVisibilityChanged();

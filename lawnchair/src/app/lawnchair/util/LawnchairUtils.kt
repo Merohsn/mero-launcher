@@ -275,9 +275,7 @@ fun alphabetRailInsetPx(context: Context): Int {
     if (!Flags.letterFastScroller()) {
         return 0
     }
-    if (!PreferenceManager2.getInstance(context).drawerSections.firstCached()) {
-        return 0
-    }
+    // The rail is shown over the plain list as well, so it keeps its strip either way.
     return context.resources.getDimensionPixelSize(R.dimen.mero_alphabet_rail_inset)
 }
 

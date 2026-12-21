@@ -242,7 +242,7 @@
 
     <string name="smartspace_layout_label">Size and items</string>
     <string name="smartspace_stacked_label">Stacked At a Glance</string>
-    <string name="smartspace_stacked_description">Shows the time, the day, and the weather as three lines. The city and the high and low appear when the At a Glance widget on the home screen provides them.</string>
+    <string name="smartspace_stacked_description">Shows the time, the day, the weather and the latest notification as four lines. The city and the high and low appear when the At a Glance widget on the home screen provides them, and the notification line stays empty when there is nothing to show.</string>
     <string name="smartspace_size_label">Size</string>
     <string name="smartspace_size_small">Small</string>
     <string name="smartspace_size_normal">Normal</string>

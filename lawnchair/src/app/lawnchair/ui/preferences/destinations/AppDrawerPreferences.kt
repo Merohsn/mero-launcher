@@ -93,6 +93,11 @@ fun AppDrawerPreferences(
                 label = stringResource(R.string.suggestion_pref_screen_title),
                 destination = Predictions,
             )
+            SwitchPreference(
+                label = stringResource(R.string.freeze_recent_row_label),
+                description = stringResource(R.string.freeze_recent_row_description),
+                adapter = prefs2.freezeRecentRow.getAdapter(),
+            )
             AppDrawerHapticFeedbackPreference()
         }
         PreferenceGroup(heading = stringResource(R.string.style)) {

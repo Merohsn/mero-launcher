@@ -61,6 +61,7 @@ import android.view.ViewOutlineProvider;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.RelativeLayout;
 
 import androidx.annotation.NonNull;
@@ -848,6 +849,67 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         updateSearchResultsVisibility();
     }
 
+    /**
+     * Mero Launcher: pads the app list by the bottom of the last row the drawer header draws, so
+     * the first app always sits a fixed distance under the header instead of under whatever the
+     * header was estimated to need.
+     */
+    private void applyHeaderContentPadding() {
+        if (mHeader == null || mHeader.getVisibility() != View.VISIBLE) {
+            return;
+        }
+        View mainRv = mAH.get(AdapterHolder.MAIN).mRecyclerView;
+        if (mainRv == null) {
+            return;
+        }
+        int rowsHeight = 0;
+        for (int i = 0; i < mHeader.getChildCount(); i++) {
+            View child = mHeader.getChildAt(i);
+            if (child.getVisibility() != View.GONE) {
+                rowsHeight += child.getHeight();
+            }
+        }
+        int contentBottom = mHeader.getTop() + mHeader.getPaddingTop() + rowsHeight
+                + mHeader.getPaddingBottom();
+        int padding = Math.max(0, contentBottom - mainRv.getTop());
+        mAH.forEach(adapterHolder -> {
+            if (adapterHolder.mPadding.top != padding) {
+                adapterHolder.mPadding.top = padding;
+                adapterHolder.applyPadding();
+            }
+        });
+        updateGapReadout(mainRv);
+    }
+
+    // Mero Launcher, temporary: one line of numbers drawn over the drawer, so the space above the
+    // first row can be read off a screenshot instead of estimated. Removed in the next build.
+    private android.widget.TextView mGapReadout;
+
+    private void updateGapReadout(View mainRv) {
+        if (mGapReadout == null) {
+            mGapReadout = new android.widget.TextView(mActivityContext);
+            mGapReadout.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 10);
+            mGapReadout.setTextColor(0xFFFFF176);
+            mGapReadout.setBackgroundColor(0xCC000000);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.gravity = android.view.Gravity.TOP | android.view.Gravity.START;
+            addView(mGapReadout, lp);
+        }
+        int firstTop = -1;
+        int firstHeight = -1;
+        if (mainRv instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) mainRv;
+            if (group.getChildCount() > 0) {
+                firstTop = group.getChildAt(0).getTop();
+                firstHeight = group.getChildAt(0).getHeight();
+            }
+        }
+        mGapReadout.setText("h" + mHeader.getTop() + " p" + mHeader.getPaddingTop()
+                + " t" + (int) mHeader.getTranslationY() + " rv" + mainRv.getPaddingTop()
+                + " mx" + mHeader.getMaxTranslation() + " f" + firstTop + "/" + firstHeight);
+    }
+
     void setupHeader() {
         mAdditionalHeaderRows.forEach(row -> mHeader.onPluginDisconnected(row));
 
@@ -865,26 +927,6 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mHeader.setVisibility(hasHeaderContent ? View.VISIBLE : View.GONE);
 
         int padding = hasHeaderContent ? mHeader.getMaxTranslation() : 0;
-        // Mero Launcher, temporary: the drawer's search field shows the numbers behind the space
-        // above the first app, so the gap can be measured instead of estimated. Removed next build.
-        post(() -> {
-            if (!(mSearchContainer instanceof android.widget.EditText)) {
-                return;
-            }
-            int childHeights = 0;
-            int visibleChildren = 0;
-            for (int i = 0; i < mHeader.getChildCount(); i++) {
-                View child = mHeader.getChildAt(i);
-                if (child.getVisibility() != View.GONE) {
-                    visibleChildren++;
-                    childHeights += child.getMeasuredHeight();
-                }
-            }
-            ((android.widget.EditText) mSearchContainer).setHint(
-                    "rv" + mHeader.getMaxTranslation() + " p" + mHeader.getPaddingTop()
-                            + " h" + mHeader.getTop() + " c" + childHeights + " n"
-                            + visibleChildren + " f" + (padding == 0 ? 0 : 1));
-        });
         mAH.forEach(adapterHolder -> {
             adapterHolder.mPadding.top = padding;
             adapterHolder.applyPadding();
@@ -892,6 +934,11 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 adapterHolder.mRecyclerView.scrollToTop();
             }
         });
+        // Mero Launcher: once the header is laid out, pad the app list by where its drawn content
+        // actually ends. The header's own figure is an estimate that reserves space for rows it
+        // may not draw; this one can only ever be the space the header takes.
+        post(this::applyHeaderContentPadding);
+
         mAdditionalHeaderRows.forEach(row -> mHeader.onPluginConnected(row, mActivityContext));
 
         removeCustomRules(mHeader);

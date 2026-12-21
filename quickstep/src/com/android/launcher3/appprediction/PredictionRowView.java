@@ -23,7 +23,9 @@ import android.graphics.Canvas;
 import android.os.Build;
 import android.util.AttributeSet;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.LinearLayout;
@@ -78,6 +80,9 @@ public class PredictionRowView<T extends Context & ActivityContext>
     private boolean mPredictionUiUpdatePaused = false;
 
     private final PreferenceManager2 prefs2 = PreferenceManager2.getInstance(getContext());
+    private final int mTouchSlop;
+    private float mFrozenDownX;
+    private float mFrozenDownY;
 
     public PredictionRowView(@NonNull Context context) {
         this(context, null);
@@ -86,6 +91,9 @@ public class PredictionRowView<T extends Context & ActivityContext>
     public PredictionRowView(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
         setOrientation(LinearLayout.HORIZONTAL);
+        mTouchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
+        setHorizontalScrollBarEnabled(false);
+        setOverScrollMode(OVER_SCROLL_NEVER);
 
         mFocusHelper = new SimpleFocusIndicatorHelper(this);
         mActivityContext = ActivityContext.lookupContext(context);
@@ -95,6 +103,51 @@ public class PredictionRowView<T extends Context & ActivityContext>
         mVerticalPadding = getResources().getDimensionPixelSize(
                 R.dimen.all_apps_predicted_icon_vertical_padding);
         updateVisibility();
+    }
+
+    /**
+     * Mero Launcher: whether the row is frozen.
+     *
+     * A frozen row keeps the apps it holds, in the order it holds them, and cannot be dragged
+     * sideways: nothing on this row scrolls while the setting is on. It is read here as well as
+     * where launches are recorded, so the switch reaches the row itself.
+     */
+    private boolean isFrozen() {
+        return PreferenceCacheExtensionsKt.firstCached(prefs2.getFreezeRecentRow());
+    }
+
+    @Override
+    public boolean onInterceptTouchEvent(MotionEvent ev) {
+        if (isFrozen()) {
+            switch (ev.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    mFrozenDownX = ev.getX();
+                    mFrozenDownY = ev.getY();
+                    break;
+                case MotionEvent.ACTION_MOVE:
+                    float dx = Math.abs(ev.getX() - mFrozenDownX);
+                    float dy = Math.abs(ev.getY() - mFrozenDownY);
+                    if (dx > mTouchSlop && dx > dy) {
+                        // A sideways drag on a frozen row goes nowhere, and no parent scroller
+                        // gets to take it either.
+                        getParent().requestDisallowInterceptTouchEvent(true);
+                        return true;
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+        return super.onInterceptTouchEvent(ev);
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent ev) {
+        if (isFrozen() && ev.getActionMasked() != MotionEvent.ACTION_DOWN) {
+            // Swallow the rest of a drag that started on the frozen row.
+            return true;
+        }
+        return super.onTouchEvent(ev);
     }
 
     @Override

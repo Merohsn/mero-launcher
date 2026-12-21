@@ -404,8 +404,12 @@ public class RecyclerViewFastScroller extends View {
             return;
         }
         if (shouldUseLetterFastScroller()) {
-            // Mero Launcher: the alphabet rail draws the thumb pill itself.
-            SYSTEM_GESTURE_EXCLUSION_RECT.get(0).set(0, 0, getWidth(), getHeight());
+            // Mero Launcher: the alphabet rail draws the thumb pill itself. Only the pill has to be
+            // protected from the system's back gesture - excluding the whole strip, as this used
+            // to, made the back swipe from the right edge do nothing anywhere in the drawer.
+            int pillTop = mRv.getScrollBarTop() + mThumbOffsetY;
+            SYSTEM_GESTURE_EXCLUSION_RECT.get(0).set(
+                    0, pillTop, getWidth(), pillTop + mThumbHeight);
             setSystemGestureExclusionRects(SYSTEM_GESTURE_EXCLUSION_RECT);
             return;
         }

@@ -15,9 +15,29 @@ Changes made in this fork, by Amr Hassan:
     "Mero Launcher".
   * The About screen names Amr Hassan as the developer, with his contact
     details, and acknowledges Lawnchair as the project this is based on.
+    The update checker and the privacy policy row are not shown there.
   * The original project's logo and wordmark are not used anywhere in this
     application.
 
-No other behaviour of the launcher has been changed by these edits.
+Behaviour changes in this fork:
+
+  * Feed provider: Mero Feed (app.mero.feed) is accepted as a feed provider
+    alongside the ones the original project allows, and its panel is on by
+    default.
+  * App drawer: alphabetical sections can be turned off; an alphabet rail
+    and a lettered fast scroller are shown while scrolling; the recent row
+    can be pinned under the search bar; the drawer text colour is taken from
+    the colour behind it or set by hand; sections that hold one or two apps
+    can be merged; notification dots take their colour from the app icon; and
+    the drawer can be given its own background colour.
+  * Home screen: swipe left and swipe right can each be given an action, the
+    buttons the dock search bar carries can be chosen, and the At a Glance
+    strip can be sized.
+  * Search: the dock search bar opens the launcher's search page, settings
+    can be searched, and the search page passes its query to the search
+    provider chosen in the settings.
+  * Limits: the grid and icon size limits are higher than the original
+    project's, and widgets can be resized beyond the limits their providers
+    declare.
 
 This fork is not affiliated with or endorsed by the Lawnchair project.

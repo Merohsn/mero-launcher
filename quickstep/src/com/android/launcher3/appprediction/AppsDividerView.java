@@ -39,6 +39,7 @@ import com.android.launcher3.Utilities;
 import com.android.launcher3.allapps.FloatingHeaderRow;
 import com.android.launcher3.allapps.FloatingHeaderView;
 import com.android.launcher3.util.Themes;
+import app.lawnchair.util.LawnchairUtilsKt;
 
 /**
  * A view which shows a horizontal divider
@@ -56,7 +57,6 @@ public class AppsDividerView extends View implements FloatingHeaderRow {
     private DividerType mDividerType = DividerType.NONE;
 
     private final @ColorInt int mStrokeColor;
-    private final @ColorInt int mAllAppsLabelTextColor;
     private final AccessibilityManager mAccessibilityManager;
 
     private Layout mAllAppsLabelLayout;
@@ -89,7 +89,6 @@ public class AppsDividerView extends View implements FloatingHeaderRow {
         mStrokeColor = Flags.allAppsBlur()
                 ? Themes.getAttrColor(context, R.attr.bottomSheetDragHandleColor)
                 : context.getColor(R.color.materialColorOutlineVariant);
-        mAllAppsLabelTextColor = context.getColor(R.color.materialColorOnSurface);
 
         mAccessibilityManager = AccessibilityManager.getInstance(context);
         setShowAllAppsLabel(!ALL_APPS_VISITED_COUNT.hasReachedMax(context));
@@ -169,7 +168,9 @@ public class AppsDividerView extends View implements FloatingHeaderRow {
                             .getDimensionPixelSize(R.dimen.all_apps_label_top_padding);
                     bottomPadding = getResources()
                             .getDimensionPixelSize(R.dimen.all_apps_label_bottom_padding);
-                    mPaint.setColor(mAllAppsLabelTextColor);
+                    // Mero Launcher: the label takes the drawer's own text colour. The theme's
+                    // onSurface is black, which is invisible on a dark drawer background.
+                    mPaint.setColor(LawnchairUtilsKt.allAppsTextColor(getContext()));
                     setContentDescription(mAllAppsLabelLayout.getText());
                     break;
                 case NONE:

@@ -58,6 +58,7 @@ import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.theme.isSelectedThemeDark
 import app.lawnchair.ui.theme.preferenceGroupColor
+import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.R
 import com.kieronquinn.app.smartspacer.sdk.SmartspacerConstants
 
@@ -190,14 +191,22 @@ private fun LawnchairSmartspaceSettings(
                 label = stringResource(id = R.string.smartspace_stacked_label),
                 description = stringResource(id = R.string.smartspace_stacked_description),
             )
-            // Mero Launcher: the strip is a pinned item, so its height is set here rather than by
-            // dragging it.
+            // Mero Launcher: the strip is a pinned item, so its height is set here, and dragging
+            // the handle in its corner writes the same value. The list goes as far as the grid.
+            val context = LocalContext.current
+            val gridRows = remember {
+                InvariantDeviceProfile.INSTANCE.get(context).numRows
+            }
             ListPreference(
                 adapter = prefs2.smartspaceRowSpan.getAdapter(),
-                entries = listOf(
-                    ListPreferenceEntry(value = 1, label = { stringResource(id = R.string.smartspace_rows_one) }),
-                    ListPreferenceEntry(value = 2, label = { stringResource(id = R.string.smartspace_rows_two) }),
-                ),
+                entries = remember(gridRows) {
+                    (1..gridRows).map { rows ->
+                        ListPreferenceEntry<Int>(
+                            value = rows,
+                            label = { stringResource(id = R.string.smartspace_rows_count, rows) },
+                        )
+                    }
+                },
                 label = stringResource(id = R.string.smartspace_rows_label),
                 description = stringResource(id = R.string.smartspace_rows_description),
             )

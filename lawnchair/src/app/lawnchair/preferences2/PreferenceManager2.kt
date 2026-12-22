@@ -799,10 +799,18 @@ class PreferenceManager2 @Inject constructor(
     )
 
     // Mero Launcher: how many rows the At a Glance strip takes on the first page. It is a pinned
-    // item, not a widget, so this is the way to give it more height.
+    // item, not a widget, so this is the way to give it more height. Dragging the strip's resize
+    // handle writes the same value.
     val smartspaceRowSpan = preference(
         key = intPreferencesKey(name = "smartspace_row_span"),
         defaultValue = 1,
+        onSet = { reloadHelper.recreate() },
+    )
+
+    // Mero Launcher: how many columns the strip takes; 0 means the full width of the grid.
+    val smartspaceColumnSpan = preference(
+        key = intPreferencesKey(name = "smartspace_column_span"),
+        defaultValue = 0,
         onSet = { reloadHelper.recreate() },
     )
 

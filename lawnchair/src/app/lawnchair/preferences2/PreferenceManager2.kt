@@ -791,6 +791,14 @@ class PreferenceManager2 @Inject constructor(
         onSet = { reloadHelper.recreate() },
     )
 
+    // Mero Launcher: how much bigger the clock line is than the rest of the block. It multiplies
+    // the block's own scale rather than setting a size of its own.
+    val smartspaceClockScale = preference(
+        key = floatPreferencesKey(name = "smartspace_clock_scale"),
+        defaultValue = 1f,
+        onSet = { reloadHelper.recreate() },
+    )
+
     // Mero Launcher: the At a Glance strip as three stacked lines - time, day, then the weather.
     val smartspaceStackedLayout = preference(
         key = booleanPreferencesKey(name = "smartspace_stacked_layout"),

@@ -116,14 +116,15 @@ class BcSmartspaceView @JvmOverloads constructor(
     }
 
     /**
-     * The size setting, held back to what the cell can actually show: the text block at its
-     * design size needs [SIZE_BASE_DP] dp, so a cell shorter than that shrinks the strip instead
-     * of clipping it.
+     * The text follows the height the strip is given, the same way the stacked layout does: the
+     * cell decides the scale, and the size setting decides how much of it the text uses. A cell
+     * shorter than the design size shrinks the strip instead of clipping it.
      */
     private fun fittedSizeFactor(available: Int): Float {
         val base = SIZE_BASE_DP * resources.displayMetrics.density
         val fits = available / base
-        return min(sizeFactor(), fits).coerceIn(MIN_SIZE_FACTOR, MAX_SIZE_FACTOR)
+        val fill = MeroStackedSmartspaceView.fillFractionFor(sizeFactor())
+        return (fits * fill).coerceIn(MIN_SIZE_FACTOR, MAX_SIZE_FACTOR)
     }
 
     /** Scales every text in the strip, so all cards follow the setting, not only the first one. */
@@ -299,6 +300,6 @@ class BcSmartspaceView @JvmOverloads constructor(
         /** Height the strip's text needs at the design size, in dp. */
         private const val SIZE_BASE_DP = 48f
         private const val MIN_SIZE_FACTOR = 0.6f
-        private const val MAX_SIZE_FACTOR = 2f
+        private const val MAX_SIZE_FACTOR = 4f
     }
 }

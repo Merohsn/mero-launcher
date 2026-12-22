@@ -149,14 +149,7 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
      * height the text takes. The biggest step fills it, the smaller ones leave air.
      */
     private val fillFraction: Float
-        get() {
-            val value = sizeSetting
-            var best = 0
-            for (index in SIZE_STEPS.indices) {
-                if (abs(value - SIZE_STEPS[index]) < abs(value - SIZE_STEPS[best])) best = index
-            }
-            return FILL_FRACTIONS[best]
-        }
+        get() = fillFractionFor(sizeSetting)
 
     /** How much bigger the clock line is than the rest of the block: a multiplier, not a scale. */
     private val clockScale: Float
@@ -418,6 +411,19 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
         /** The size steps the setting offers, and how much of the height each one uses. */
         private val SIZE_STEPS = floatArrayOf(0.9f, 1.0f, 1.2f, 1.45f, 1.75f)
         private val FILL_FRACTIONS = floatArrayOf(0.6f, 0.72f, 0.85f, 0.93f, 1f)
+
+        /**
+         * The size setting read as a share of the height the strip is given: the biggest step
+         * fills it, the smaller ones leave air. Both layouts read it here, so the setting means
+         * the same thing whichever one is showing.
+         */
+        fun fillFractionFor(setting: Float): Float {
+            var best = 0
+            for (index in SIZE_STEPS.indices) {
+                if (abs(setting - SIZE_STEPS[index]) < abs(setting - SIZE_STEPS[best])) best = index
+            }
+            return FILL_FRACTIONS[best]
+        }
         private const val ALIGN_START = 0
         private const val ALIGN_CENTER = 1
         private const val ALIGN_END = 2

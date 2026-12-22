@@ -799,10 +799,13 @@ class PreferenceManager2 @Inject constructor(
         onSet = { reloadHelper.recreate() },
     )
 
-    // Mero Launcher: the At a Glance strip as three stacked lines - time, day, then the weather.
+    // Mero Launcher: the At a Glance strip as stacked lines - the time, the day, then the weather
+    // and the latest notification. Stacked is the layout the strip is built on, so it is the
+    // default; the single line is the alternative. The key carries the choice from here on, so a
+    // build that changes which one is the default cannot silently move anyone off it.
     val smartspaceStackedLayout = preference(
-        key = booleanPreferencesKey(name = "smartspace_stacked_layout"),
-        defaultValue = false,
+        key = booleanPreferencesKey(name = "smartspace_stacked_layout_choice"),
+        defaultValue = true,
         onSet = { reloadHelper.recreate() },
     )
 

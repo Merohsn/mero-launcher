@@ -43,6 +43,7 @@ import com.android.launcher3.util.Themes
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 
@@ -145,7 +146,22 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
     private val sizeSetting: Float
         get() = runCatching {
             PreferenceManager2.getInstance(context).smartspaceSizeFactor.firstCached()
-        }.getOrDefault(1f)
+        }.getOrDefault(1.2f)
+
+    /**
+     * How much of the height the block is allowed to use. The size setting is no longer a cap on
+     * the text: the height the strip is given decides the scale, and this decides how much of that
+     * height the text takes. The biggest step fills it, the smaller ones leave air.
+     */
+    private val fillFraction: Float
+        get() {
+            val value = sizeSetting
+            var best = 0
+            for (index in SIZE_STEPS.indices) {
+                if (abs(value - SIZE_STEPS[index]) < abs(value - SIZE_STEPS[best])) best = index
+            }
+            return FILL_FRACTIONS[best]
+        }
 
     private val alignmentSetting: Int
         get() = runCatching {
@@ -236,16 +252,16 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
 
     private fun fitToHeight(heightPx: Int) {
         if (heightPx <= 0) return
-        val wanted = sizeSetting.coerceIn(MIN_TEXT_SCALE, MAX_TEXT_SCALE)
+        val fill = fillFraction
         val four = largestFittingScale(heightPx, includeNotification = true)
         if (four != null) {
-            applyScale(minOf(wanted, four))
+            applyScale(four * fill)
             notificationAllowed = true
             updateNotificationVisibility()
             return
         }
         val three = largestFittingScale(heightPx, includeNotification = false)
-        applyScale(minOf(wanted, three ?: MIN_TEXT_SCALE))
+        applyScale((three ?: MIN_TEXT_SCALE) * fill)
         notificationAllowed = false
         updateNotificationVisibility()
     }
@@ -419,7 +435,10 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
         private const val DESIGN_HEIGHT_DP = 68f
         private const val MAX_HEIGHT_SCALE = 1.6f
         private const val MIN_TEXT_SCALE = 0.8f
-        private const val MAX_TEXT_SCALE = 2f
+        private const val MAX_TEXT_SCALE = 4f
+        /** The size steps the setting offers, and how much of the height each one uses. */
+        private val SIZE_STEPS = floatArrayOf(0.9f, 1.0f, 1.2f, 1.45f, 1.75f)
+        private val FILL_FRACTIONS = floatArrayOf(0.6f, 0.72f, 0.85f, 0.93f, 1f)
         /** The space between two lines at scale 1, in dp; it scales with the text. */
         private const val GAP_DP = 4f
         private const val ALIGN_START = 0

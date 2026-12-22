@@ -242,9 +242,12 @@
 
     <string name="smartspace_layout_label">Size and items</string>
     <string name="smartspace_rows_label">At a Glance rows</string>
-    <string name="smartspace_rows_description">How many rows the strip takes on the first page. The stacked layout uses the extra height for larger text.</string>
+    <string name="smartspace_rows_description">How many rows the strip takes on the first page. The stacked layout uses the extra height for larger text. Long press the strip and choose Resize to drag its size instead.</string>
+    <string name="smartspace_rows_count">%1$d rows</string>
     <string name="smartspace_rows_one">One row</string>
     <string name="smartspace_rows_two">Two rows</string>
+    <string name="smartspace_resize_action">Resize</string>
+    <string name="smartspace_resize_handle">Resize the At a Glance strip</string>
     <string name="smartspace_stacked_label">Stacked At a Glance</string>
     <string name="smartspace_stacked_description">Shows the time, the day, the weather and the latest notification as four lines. The city and the high and low appear when the At a Glance widget on the home screen provides them, and the notification line stays empty when there is nothing to show.</string>
     <string name="smartspace_size_label">Size</string>

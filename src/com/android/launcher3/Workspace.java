@@ -696,6 +696,12 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         }
 
         int cellHSpan = mLauncher.getDeviceProfile().inv.numColumns;
+        // Mero Launcher: the strip can be resized by dragging its handle; 0 means the full width.
+        int columnSpan = PreferenceCacheExtensionsKt.firstCached(
+                PreferenceManager2.getInstance(getContext()).getSmartspaceColumnSpan());
+        if (columnSpan > 0) {
+            cellHSpan = Math.min(columnSpan, cellHSpan);
+        }
         // Mero Launcher: the strip can take more than one row, so it can be given more height.
         int rowSpan = Math.min(
                 Math.max(1, PreferenceCacheExtensionsKt.firstCached(

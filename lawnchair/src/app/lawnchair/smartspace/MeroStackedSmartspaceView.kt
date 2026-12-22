@@ -47,15 +47,17 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 
 /**
- * Mero Launcher: the At a Glance strip as three stacked lines - the time, the day, then the weather.
+ * Mero Launcher: the At a Glance strip as stacked lines - the time, the day, then the weather.
  *
  * The weather line is whatever the existing smartspace source provides: the icon and the current
  * temperature, followed by any further text Google's own At a Glance widget draws (the city, the
  * high and the low), passed through unaltered. When that widget only draws a temperature, the line
  * is the temperature alone - this view never invents a city or a forecast.
  *
- * The type sizes are chosen for the cell the strip lives in rather than for the whole screen: three
- * lines of 14sp and 11sp come to about 43dp, which leaves room inside a 68dp cell.
+ * The lines are set apart by a gap that grows with the size, and the whole block can sit on the
+ * left, in the middle or on the right, set in At a Glance settings. The type sizes are chosen for
+ * the cell the strip lives in rather than for the whole screen: the block is measured against the
+ * height it was given, so a larger size step still never draws a clipped line.
  */
 class MeroStackedSmartspaceView @JvmOverloads constructor(
     context: Context,
@@ -72,6 +74,9 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
     private val weatherRow = LinearLayout(context)
     private val notificationView = TextView(context)
     private val appLabels = HashMap<String, String>()
+
+    /** The lines that carry a gap above them: everything below the time. */
+    private val gappedLines by lazy { listOf(dayView, weatherRow, notificationView) }
 
     private val primaryColor = Themes.getAttrColor(context, android.R.attr.textColorPrimary)
     private val secondaryColor = Themes.getAttrColor(context, android.R.attr.textColorSecondary)
@@ -100,6 +105,7 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
                 visibility = View.GONE
             },
         )
+        applyAlignment()
         applyScale(1f)
 
         updateClock()
@@ -141,12 +147,52 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
             PreferenceManager2.getInstance(context).smartspaceSizeFactor.firstCached()
         }.getOrDefault(1f)
 
-    /** Sets the four text sizes for a given scale, without touching visibility. */
+    private val alignmentSetting: Int
+        get() = runCatching {
+            PreferenceManager2.getInstance(context).smartspaceAlignment.firstCached()
+        }.getOrDefault(ALIGN_START)
+
+    /**
+     * Where the block sits. Every line takes the full width of the cell, so each line's own
+     * gravity is what moves it; the weather row moves as one piece, icon and text together.
+     */
+    private fun applyAlignment() {
+        val gravity = when (alignmentSetting) {
+            ALIGN_CENTER -> Gravity.CENTER_HORIZONTAL
+            ALIGN_END -> Gravity.RIGHT
+            else -> Gravity.LEFT
+        }
+        timeView.gravity = gravity
+        dayView.gravity = gravity
+        weatherText.gravity = gravity
+        notificationView.gravity = gravity
+        weatherRow.gravity = gravity or Gravity.CENTER_VERTICAL
+    }
+
+    /** The gap between two lines at a given scale: it grows with the text, never fixed in place. */
+    private fun gapPx(scale: Float): Int = dp(GAP_DP * scale)
+
+    /** Sets the four text sizes, the weather icon and the gaps for a given scale. */
     private fun applyScale(scale: Float) {
         timeView.setTextSize(TypedValue.COMPLEX_UNIT_SP, TIME_SIZE_SP * scale)
         dayView.setTextSize(TypedValue.COMPLEX_UNIT_SP, DAY_SIZE_SP * scale)
         weatherText.setTextSize(TypedValue.COMPLEX_UNIT_SP, DAY_SIZE_SP * scale)
         notificationView.setTextSize(TypedValue.COMPLEX_UNIT_SP, NOTIFICATION_SIZE_SP * scale)
+
+        val icon = dp(ICON_SIZE_DP * scale)
+        weatherIcon.layoutParams = weatherIcon.layoutParams.apply {
+            width = icon
+            height = icon
+        }
+
+        val gap = gapPx(scale)
+        for (line in gappedLines) {
+            val params = line.layoutParams as? LayoutParams ?: continue
+            if (params.topMargin != gap) {
+                params.topMargin = gap
+                line.layoutParams = params
+            }
+        }
     }
 
     private fun lineHeightPx(view: TextView): Float {
@@ -154,12 +200,17 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
         return -metrics.ascent + metrics.descent
     }
 
+    /** The weather row is as tall as the taller of its two parts, so the icon never overflows it. */
+    private fun weatherLineHeightPx(scale: Float): Float =
+        maxOf(lineHeightPx(weatherText), dp(ICON_SIZE_DP * scale).toFloat())
+
     /** Height the block needs at a scale, with or without the notification line. */
     private fun blockHeightPx(scale: Float, includeNotification: Boolean): Float {
         applyScale(scale)
-        var height = lineHeightPx(timeView) + lineHeightPx(dayView) + lineHeightPx(weatherText)
+        val gap = gapPx(scale)
+        var height = lineHeightPx(timeView) + lineHeightPx(dayView) + weatherLineHeightPx(scale) + gap * 2
         if (includeNotification) {
-            height += lineHeightPx(notificationView)
+            height += lineHeightPx(notificationView) + gap
         }
         return height
     }
@@ -205,6 +256,9 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
     }
 
     private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
+
+    private fun dp(value: Float): Int =
         (value * resources.displayMetrics.density).toInt()
 
     private var targetsJob: Job? = null
@@ -366,6 +420,11 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
         private const val MAX_HEIGHT_SCALE = 1.6f
         private const val MIN_TEXT_SCALE = 0.8f
         private const val MAX_TEXT_SCALE = 2f
+        /** The space between two lines at scale 1, in dp; it scales with the text. */
+        private const val GAP_DP = 4f
+        private const val ALIGN_START = 0
+        private const val ALIGN_CENTER = 1
+        private const val ALIGN_END = 2
         private val DATE_SEPARATORS = charArrayOf(',', '.', '-', '/', ':', '|', '(', ')', '\u060C')
         private const val SEPARATOR = " · "
     }

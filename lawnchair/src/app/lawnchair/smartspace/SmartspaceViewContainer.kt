@@ -1,16 +1,20 @@
 package app.lawnchair.smartspace
 
 import android.content.Context
+import android.app.Notification
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
 import app.lawnchair.LawnchairLauncher
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.firstCached
@@ -23,6 +27,9 @@ import com.android.launcher3.CheckLongPressHelper
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.R
 import com.android.launcher3.logging.StatsLogManager
+import com.android.launcher3.notification.NotificationKeyData
+import com.android.launcher3.notification.NotificationListener
+import com.android.launcher3.util.PackageUserKey
 import com.android.launcher3.util.Themes
 import com.android.launcher3.views.OptionsPopupView
 import com.patrykmichalik.opto.core.setBlocking
@@ -45,8 +52,14 @@ class SmartspaceViewContainer @JvmOverloads constructor(
     private var startColumns = 1
     private var startRows = 1
 
+    // Mero Launcher: the notification line under the single-line layout.
+    private var notificationLine: TextView? = null
+    private var notificationText: String = ""
+    private val appLabels = HashMap<String, String>()
+
     init {
-        // Mero Launcher: the optional stacked At a Glance - time, day, then the weather.
+        // Mero Launcher: the At a Glance layout is a choice - the stacked block, or the single
+        // line. Both carry the notification line; the stacked block draws its own.
         val stacked = PreferenceManager2.getInstance(context).smartspaceStackedLayout.firstCached()
         smartspaceView = if (stacked) {
             MeroStackedSmartspaceView(context).apply {
@@ -60,8 +73,20 @@ class SmartspaceViewContainer @JvmOverloads constructor(
             }
         } else {
             val inflater = LayoutInflater.from(context)
-            (inflater.inflate(R.layout.smartspace_enhanced, this, false) as BcSmartspaceView).apply {
+            val card = (inflater.inflate(R.layout.smartspace_enhanced, this, false) as BcSmartspaceView).apply {
                 this.previewMode = this@SmartspaceViewContainer.previewMode
+            }
+            val line = buildNotificationLine()
+            notificationLine = line
+            LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = FrameLayout.LayoutParams(
+                    LayoutParams.MATCH_PARENT,
+                    LayoutParams.MATCH_PARENT,
+                )
+                addView(card, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+                addView(line, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
             }
         }
         val dp = InvariantDeviceProfile.INSTANCE.get(context).getDeviceProfile(context)
@@ -231,6 +256,109 @@ class SmartspaceViewContainer @JvmOverloads constructor(
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    // ---------------------------------------------------------------------------------------
+    // Mero Launcher: the notification line, shown under the single-line layout as well.
+    // ---------------------------------------------------------------------------------------
+
+    private fun buildNotificationLine(): TextView = TextView(context).apply {
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, NOTIFICATION_SIZE_SP)
+        setTextColor(Themes.getAttrColor(context, android.R.attr.textColorSecondary))
+        maxLines = 1
+        ellipsize = android.text.TextUtils.TruncateAt.END
+        includeFontPadding = false
+        gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        setPadding(0, dp(2), 0, 0)
+        visibility = View.GONE
+    }
+
+    private val notificationsListener = object : NotificationListener.NotificationsChangedListener {
+        override fun onNotificationPosted(
+            postedPackageUserKey: PackageUserKey,
+            notificationKey: NotificationKeyData,
+        ) = refreshNotification()
+
+        override fun onNotificationRemoved(
+            removedPackageUserKey: PackageUserKey,
+            notificationKey: NotificationKeyData,
+        ) = refreshNotification()
+
+        override fun onNotificationFullRefresh(activeNotifications: List<android.service.notification.StatusBarNotification>) =
+            refreshNotification()
+    }
+
+    /** The newest notification, worded the same way the stacked block words it. */
+    private fun refreshNotification() {
+        val line = notificationLine ?: return
+        val active = runCatching {
+            NotificationListener.getInstanceIfConnected()?.activeNotifications?.toList()
+        }.getOrNull().orEmpty()
+        val newest = active
+            .filter { (it.notification.flags and Notification.FLAG_GROUP_SUMMARY) == 0 }
+            .maxByOrNull { it.postTime }
+        val title = newest?.notification?.extras
+            ?.getCharSequence(Notification.EXTRA_TITLE)
+            ?.toString()
+            ?.takeIf { it.isNotBlank() }
+        val app = newest?.packageName?.let { appLabel(it) }
+        notificationText = listOfNotNull(app, title).joinToString(NOTIFICATION_SEPARATOR)
+        line.text = notificationText
+        requestLayout()
+    }
+
+    private fun appLabel(packageName: String): String? = appLabels.getOrPut(packageName) {
+        runCatching {
+            val info = context.packageManager.getApplicationInfo(packageName, 0)
+            context.packageManager.getApplicationLabel(info).toString()
+        }.getOrDefault("")
+    }.takeIf { it.isNotBlank() }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (notificationLine != null) {
+            NotificationListener.addNotificationsChangedListener(notificationsListener)
+            refreshNotification()
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        if (notificationLine != null) {
+            NotificationListener.removeNotificationsChangedListener(notificationsListener)
+        }
+        super.onDetachedFromWindow()
+    }
+
+    /**
+     * The line keeps its place only while it stays readable; below that it goes and the card
+     * above it takes the height, so nothing is drawn that the cell cannot hold.
+     */
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val line = notificationLine
+        if (line != null) {
+            val height = MeasureSpec.getSize(heightMeasureSpec)
+            val fill = MeroStackedSmartspaceView.fillFractionFor(
+                PreferenceManager2.getInstance(context).smartspaceSizeFactor.firstCached(),
+            )
+            val sizePx = (height / LINES_WITH_NOTIFICATION) * NOTIFICATION_FILL * fill
+            if (height <= 0 || sizePx < minNotificationPx() || notificationText.isBlank()) {
+                line.visibility = View.GONE
+            } else {
+                line.visibility = View.VISIBLE
+                line.setTextSize(TypedValue.COMPLEX_UNIT_PX, sizePx)
+            }
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
+    private fun minNotificationPx(): Float = MIN_NOTIFICATION_SP * resources.displayMetrics.scaledDensity
+
+    companion object {
+        private const val NOTIFICATION_SIZE_SP = 12f
+        private const val NOTIFICATION_SEPARATOR = " · "
+        private const val NOTIFICATION_FILL = 0.72f
+        private const val LINES_WITH_NOTIFICATION = 5f
+        private const val MIN_NOTIFICATION_SP = 9f
+    }
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
         if (resizing) return false

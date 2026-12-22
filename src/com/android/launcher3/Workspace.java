@@ -152,6 +152,7 @@ import app.lawnchair.LawnchairAppKt;
 import app.lawnchair.preferences.PreferenceManager;
 import app.lawnchair.preferences2.PreferenceManager2;
 import app.lawnchair.smartspace.SmartspaceAppWidgetProvider;
+import app.lawnchair.smartspace.SmartspaceViewContainer;
 import app.lawnchair.smartspace.model.LawnchairSmartspace;
 import app.lawnchair.smartspace.model.SmartspaceMode;
 
@@ -1391,6 +1392,14 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         }
     }
 
+    /** True while the first page item takes horizontal drags for itself. */
+    private boolean pinnedItemUsesHorizontalTouch() {
+        if (mFirstPagePinnedItem instanceof SmartspaceViewContainer) {
+            return ((SmartspaceViewContainer) mFirstPagePinnedItem).usesHorizontalGestures();
+        }
+        return true;
+    }
+
     private boolean isEventOverQsb(float x, float y) {
         CellLayout target = (CellLayout) getChildAt(mCurrentPage);
         if (target.getShortcutsAndWidgets() == null)
@@ -1418,7 +1427,13 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
     @Override
     protected void determineScrollingStart(MotionEvent ev) {
-        if (!isFinishedSwitchingState() || mIsEventOverFirstPagePinnedItem) return;
+        if (!isFinishedSwitchingState()) return;
+        // Mero Launcher: a drag that starts on the At a Glance strip belongs to the strip only
+        // while the strip has a horizontal gesture of its own - the single-line card's pager. The
+        // stacked block has none, and the strip can now be dragged to several rows, so it covers
+        // much of the page; without this the workspace never paged from there and the minus-one
+        // pane could not be swiped open.
+        if (mIsEventOverFirstPagePinnedItem && pinnedItemUsesHorizontalTouch()) return;
 
         float deltaX = ev.getX() - mXDown;
         float absDeltaX = Math.abs(deltaX);

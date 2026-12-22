@@ -44,6 +44,9 @@ class SmartspaceViewContainer @JvmOverloads constructor(
     private val longPressHelper = CheckLongPressHelper(this) { performLongClick() }
     private val smartspaceView: View
 
+    // Mero Launcher: the At a Glance layout this strip is built with.
+    private val stacked: Boolean = PreferenceManager2.getInstance(context).smartspaceStackedLayout.firstCached()
+
     // Mero Launcher: the strip is resizable by dragging the handle in its corner.
     private var resizeHandle: View? = null
     private var resizing = false
@@ -60,7 +63,6 @@ class SmartspaceViewContainer @JvmOverloads constructor(
     init {
         // Mero Launcher: the At a Glance layout is a choice - the stacked block, or the single
         // line. Both carry the notification line; the stacked block draws its own.
-        val stacked = PreferenceManager2.getInstance(context).smartspaceStackedLayout.firstCached()
         smartspaceView = if (stacked) {
             MeroStackedSmartspaceView(context).apply {
                 previewMode = this@SmartspaceViewContainer.previewMode
@@ -102,6 +104,13 @@ class SmartspaceViewContainer @JvmOverloads constructor(
             addResizeHandle()
         }
     }
+
+    /**
+     * True while the strip has a horizontal gesture of its own: the single-line card swipes
+     * between its own cards. The stacked block has nothing to swipe, so a horizontal drag over it
+     * belongs to the workspace and must still page it.
+     */
+    fun usesHorizontalGestures(): Boolean = !stacked
 
     private fun openOptions() {
         if (previewMode) return

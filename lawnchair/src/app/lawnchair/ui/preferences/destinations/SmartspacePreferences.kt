@@ -168,6 +168,24 @@ private fun LawnchairSmartspaceSettings(
                 entries = sizeEntries,
                 label = stringResource(id = R.string.smartspace_size_label),
             )
+            // Mero Launcher: the clock line can grow on its own, as a multiplier on the block.
+            ListPreference(
+                adapter = prefs2.smartspaceClockScale.getAdapter(),
+                entries = remember {
+                    listOf(
+                        1f to R.string.smartspace_clock_same,
+                        1.25f to R.string.smartspace_clock_little_bigger,
+                        1.6f to R.string.smartspace_clock_bigger,
+                        2f to R.string.smartspace_clock_much_bigger,
+                    ).map { (value, label) ->
+                        ListPreferenceEntry<Float>(
+                            value = value,
+                            label = { stringResource(id = label) },
+                        )
+                    }
+                },
+                label = stringResource(id = R.string.smartspace_clock_size_label),
+            )
             // Mero Launcher: where the block sits on the first page - left, middle or right.
             ListPreference(
                 adapter = prefs2.smartspaceAlignment.getAdapter(),

@@ -82,6 +82,11 @@
     <string name="smartspace_size_extra_large">كبير جدًا</string>
     <string name="smartspace_size_huge">ضخم</string>
     <string name="smartspace_alignment_label">المحاذاة</string>
+    <string name="smartspace_clock_size_label">حجم الساعة</string>
+    <string name="smartspace_clock_same">بحجم بقية السطور</string>
+    <string name="smartspace_clock_little_bigger">أكبر قليلًا</string>
+    <string name="smartspace_clock_bigger">أكبر</string>
+    <string name="smartspace_clock_much_bigger">أكبر بكثير</string>
     <string name="smartspace_alignment_left">يسار</string>
     <string name="smartspace_alignment_middle">وسط</string>
     <string name="smartspace_alignment_right">يمين</string>

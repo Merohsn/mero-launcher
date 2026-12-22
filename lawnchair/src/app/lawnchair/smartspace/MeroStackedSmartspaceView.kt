@@ -55,10 +55,9 @@ import kotlinx.coroutines.flow.onEach
  * high and the low), passed through unaltered. When that widget only draws a temperature, the line
  * is the temperature alone - this view never invents a city or a forecast.
  *
- * The lines are set apart by a gap that grows with the size, and the whole block can sit on the
- * left, in the middle or on the right, set in At a Glance settings. The type sizes are chosen for
- * the cell the strip lives in rather than for the whole screen: the block is measured against the
- * height it was given, so a larger size step still never draws a clipped line.
+ * The lines share the height the strip is given: each one owns an equal box of it, so the type
+ * grows with the height and the air between the lines grows with the type. The block can sit on
+ * the left, in the middle or on the right, set in At a Glance settings.
  */
 class MeroStackedSmartspaceView @JvmOverloads constructor(
     context: Context,
@@ -75,9 +74,6 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
     private val weatherRow = LinearLayout(context)
     private val notificationView = TextView(context)
     private val appLabels = HashMap<String, String>()
-
-    /** The lines that carry a gap above them: everything below the time. */
-    private val gappedLines by lazy { listOf(dayView, weatherRow, notificationView) }
 
     private val primaryColor = Themes.getAttrColor(context, android.R.attr.textColorPrimary)
     private val secondaryColor = Themes.getAttrColor(context, android.R.attr.textColorSecondary)
@@ -107,7 +103,6 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
             },
         )
         applyAlignment()
-        applyScale(1f)
 
         updateClock()
     }
@@ -163,6 +158,12 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
             return FILL_FRACTIONS[best]
         }
 
+    /** How much bigger the clock line is than the rest of the block: a multiplier, not a scale. */
+    private val clockScale: Float
+        get() = runCatching {
+            PreferenceManager2.getInstance(context).smartspaceClockScale.firstCached()
+        }.getOrDefault(1f).coerceIn(MIN_CLOCK_SCALE, MAX_CLOCK_SCALE)
+
     private val alignmentSetting: Int
         get() = runCatching {
             PreferenceManager2.getInstance(context).smartspaceAlignment.firstCached()
@@ -178,104 +179,78 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
             ALIGN_END -> Gravity.RIGHT
             else -> Gravity.LEFT
         }
-        timeView.gravity = gravity
-        dayView.gravity = gravity
-        weatherText.gravity = gravity
-        notificationView.gravity = gravity
+        timeView.gravity = gravity or Gravity.CENTER_VERTICAL
+        dayView.gravity = gravity or Gravity.CENTER_VERTICAL
+        weatherText.gravity = gravity or Gravity.CENTER_VERTICAL
+        notificationView.gravity = gravity or Gravity.CENTER_VERTICAL
         weatherRow.gravity = gravity or Gravity.CENTER_VERTICAL
     }
 
-    /** The gap between two lines at a given scale: it grows with the text, never fixed in place. */
-    private fun gapPx(scale: Float): Int = dp(GAP_DP * scale)
+    /**
+     * The block is drawn to the height it is given: every line owns an equal box of that height
+     * and the text fills a fixed share of its own box. Nothing is left over to spread between the
+     * lines, so a taller strip makes the type bigger, and the air around the type grows with the
+     * type rather than with whatever height is spare.
+     */
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val height = MeasureSpec.getSize(heightMeasureSpec)
+        if (height > 0) {
+            fillHeight(height)
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
 
-    /** Sets the four text sizes, the weather icon and the gaps for a given scale. */
-    private fun applyScale(scale: Float) {
-        timeView.setTextSize(TypedValue.COMPLEX_UNIT_SP, TIME_SIZE_SP * scale)
-        dayView.setTextSize(TypedValue.COMPLEX_UNIT_SP, DAY_SIZE_SP * scale)
-        weatherText.setTextSize(TypedValue.COMPLEX_UNIT_SP, DAY_SIZE_SP * scale)
-        notificationView.setTextSize(TypedValue.COMPLEX_UNIT_SP, NOTIFICATION_SIZE_SP * scale)
+    private fun fillHeight(heightPx: Int) {
+        val fill = fillFraction
+        val clock = clockScale
+        // Only the lines that are actually drawn take a box, so nothing is reserved for a line
+        // that is not there.
+        val base = 2 + if (weatherText.visibility == View.VISIBLE) 1 else 0
+        var lines = base + if (notificationText.isNotBlank()) 1 else 0
+        // The clock takes a box as many times taller as its own multiplier, and the other lines
+        // share what is left. A bigger clock therefore brings the block scale down; it never
+        // pushes another line out of the height.
+        var unit = heightPx / (lines - 1 + clock)
+        var sizePx = unit * BASE_FILL * fill
+        // The notification line keeps its place only while its text stays readable. Below that it
+        // gives its box back, and the remaining lines grow into the height instead.
+        if (lines > base && sizePx < minTextPx()) {
+            lines = base
+            unit = heightPx / (lines - 1 + clock)
+            sizePx = unit * BASE_FILL * fill
+        }
+        notificationAllowed = lines > base
+        updateNotificationVisibility()
 
-        val icon = dp(ICON_SIZE_DP * scale)
+        setLineBox(timeView, (unit * clock).toInt())
+        timeView.setTextSize(TypedValue.COMPLEX_UNIT_PX, sizePx * clock)
+        setLineBox(dayView, unit.toInt())
+        dayView.setTextSize(TypedValue.COMPLEX_UNIT_PX, sizePx * DAY_RATIO)
+        setLineBox(weatherRow, unit.toInt())
+        weatherText.setTextSize(TypedValue.COMPLEX_UNIT_PX, sizePx * DAY_RATIO)
+        setLineBox(notificationView, unit.toInt())
+        notificationView.setTextSize(TypedValue.COMPLEX_UNIT_PX, sizePx * NOTIFICATION_RATIO)
+
+        val icon = minOf(unit * ICON_BOX_SHARE, sizePx * DAY_RATIO).toInt()
         weatherIcon.layoutParams = weatherIcon.layoutParams.apply {
             width = icon
             height = icon
         }
-
-        val gap = gapPx(scale)
-        for (line in gappedLines) {
-            val params = line.layoutParams as? LayoutParams ?: continue
-            if (params.topMargin != gap) {
-                params.topMargin = gap
-                line.layoutParams = params
-            }
-        }
     }
 
-    private fun lineHeightPx(view: TextView): Float {
-        val metrics = view.paint.fontMetrics
-        return -metrics.ascent + metrics.descent
+    /** Every line owns a box of the height it was given, so no space can pool between lines. */
+    private fun setLineBox(view: View, box: Int) {
+        val params = view.layoutParams as? LayoutParams ?: return
+        if (params.height == box && params.topMargin == 0) return
+        params.height = box
+        params.topMargin = 0
+        params.bottomMargin = 0
+        view.layoutParams = params
     }
 
-    /** The weather row is as tall as the taller of its two parts, so the icon never overflows it. */
-    private fun weatherLineHeightPx(scale: Float): Float =
-        maxOf(lineHeightPx(weatherText), dp(ICON_SIZE_DP * scale).toFloat())
+    private fun minTextPx(): Float = MIN_TEXT_SP * resources.displayMetrics.scaledDensity
 
-    /** Height the block needs at a scale, with or without the notification line. */
-    private fun blockHeightPx(scale: Float, includeNotification: Boolean): Float {
-        applyScale(scale)
-        val gap = gapPx(scale)
-        var height = lineHeightPx(timeView) + lineHeightPx(dayView) + weatherLineHeightPx(scale) + gap * 2
-        if (includeNotification) {
-            height += lineHeightPx(notificationView) + gap
-        }
-        return height
-    }
-
-    /**
-     * Largest scale whose lines fit the height the item was given, or null when even the smallest
-     * does not fit. The block is never drawn clipped: it either scales down to fit or loses the
-     * notification line, and only then does it use the smallest scale it has.
-     */
-    private fun largestFittingScale(heightPx: Int, includeNotification: Boolean): Float? {
-        val floor = MIN_TEXT_SCALE
-        if (blockHeightPx(floor, includeNotification) > heightPx) {
-            return null
-        }
-        var low = floor
-        var high = MAX_TEXT_SCALE
-        repeat(10) {
-            val mid = (low + high) / 2f
-            if (blockHeightPx(mid, includeNotification) <= heightPx) low = mid else high = mid
-        }
-        return low
-    }
-
-    private fun fitToHeight(heightPx: Int) {
-        if (heightPx <= 0) return
-        val fill = fillFraction
-        val four = largestFittingScale(heightPx, includeNotification = true)
-        if (four != null) {
-            applyScale(four * fill)
-            notificationAllowed = true
-            updateNotificationVisibility()
-            return
-        }
-        val three = largestFittingScale(heightPx, includeNotification = false)
-        applyScale((three ?: MIN_TEXT_SCALE) * fill)
-        notificationAllowed = false
-        updateNotificationVisibility()
-    }
-
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
-        fitToHeight(h)
-    }
-
-    private fun dp(value: Int): Int =
-        (value * resources.displayMetrics.density).toInt()
-
-    private fun dp(value: Float): Int =
-        (value * resources.displayMetrics.density).toInt()
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private var targetsJob: Job? = null
     private var notificationAllowed = true
@@ -432,15 +407,17 @@ class MeroStackedSmartspaceView @JvmOverloads constructor(
         private const val ICON_SIZE_DP = 14
         private const val NOTIFICATION_SIZE_SP = 10f
         private const val NOTIFICATION_SEPARATOR = " · "
-        private const val DESIGN_HEIGHT_DP = 68f
-        private const val MAX_HEIGHT_SCALE = 1.6f
-        private const val MIN_TEXT_SCALE = 0.8f
-        private const val MAX_TEXT_SCALE = 4f
+        /** How much of its box the time line's text fills; the rest of the box is the air. */
+        private const val BASE_FILL = 0.72f
+        private const val DAY_RATIO = 0.79f
+        private const val NOTIFICATION_RATIO = 0.71f
+        private const val ICON_BOX_SHARE = 0.8f
+        private const val MIN_TEXT_SP = 9f
+        private const val MIN_CLOCK_SCALE = 1f
+        private const val MAX_CLOCK_SCALE = 3f
         /** The size steps the setting offers, and how much of the height each one uses. */
         private val SIZE_STEPS = floatArrayOf(0.9f, 1.0f, 1.2f, 1.45f, 1.75f)
         private val FILL_FRACTIONS = floatArrayOf(0.6f, 0.72f, 0.85f, 0.93f, 1f)
-        /** The space between two lines at scale 1, in dp; it scales with the text. */
-        private const val GAP_DP = 4f
         private const val ALIGN_START = 0
         private const val ALIGN_CENTER = 1
         private const val ALIGN_END = 2

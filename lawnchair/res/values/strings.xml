@@ -257,6 +257,11 @@
     <string name="smartspace_size_extra_large">Extra large</string>
     <string name="smartspace_size_huge">Huge</string>
     <string name="smartspace_alignment_label">Alignment</string>
+    <string name="smartspace_clock_size_label">Clock size</string>
+    <string name="smartspace_clock_same">Same as the block</string>
+    <string name="smartspace_clock_little_bigger">A little bigger</string>
+    <string name="smartspace_clock_bigger">Bigger</string>
+    <string name="smartspace_clock_much_bigger">Much bigger</string>
     <string name="smartspace_alignment_left">Left</string>
     <string name="smartspace_alignment_middle">Middle</string>
     <string name="smartspace_alignment_right">Right</string>

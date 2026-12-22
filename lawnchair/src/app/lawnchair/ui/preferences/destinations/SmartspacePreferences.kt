@@ -154,6 +154,7 @@ private fun LawnchairSmartspaceSettings(
                     1.0f to R.string.smartspace_size_normal,
                     1.2f to R.string.smartspace_size_large,
                     1.45f to R.string.smartspace_size_extra_large,
+                    1.75f to R.string.smartspace_size_huge,
                 ).map { (value, label) ->
                     ListPreferenceEntry<Float>(
                         value = value,
@@ -165,6 +166,23 @@ private fun LawnchairSmartspaceSettings(
                 adapter = sizeAdapter,
                 entries = sizeEntries,
                 label = stringResource(id = R.string.smartspace_size_label),
+            )
+            // Mero Launcher: where the block sits on the first page - left, middle or right.
+            ListPreference(
+                adapter = prefs2.smartspaceAlignment.getAdapter(),
+                entries = remember {
+                    listOf(
+                        0 to R.string.smartspace_alignment_left,
+                        1 to R.string.smartspace_alignment_middle,
+                        2 to R.string.smartspace_alignment_right,
+                    ).map { (value, label) ->
+                        ListPreferenceEntry<Int>(
+                            value = value,
+                            label = { stringResource(id = label) },
+                        )
+                    }
+                },
+                label = stringResource(id = R.string.smartspace_alignment_label),
             )
             // Mero Launcher: the stacked layout, off unless he turns it on.
             SwitchPreference(

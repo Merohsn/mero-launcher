@@ -252,6 +252,11 @@
     <string name="smartspace_size_normal">Normal</string>
     <string name="smartspace_size_large">Large</string>
     <string name="smartspace_size_extra_large">Extra large</string>
+    <string name="smartspace_size_huge">Huge</string>
+    <string name="smartspace_alignment_label">Alignment</string>
+    <string name="smartspace_alignment_left">Left</string>
+    <string name="smartspace_alignment_middle">Middle</string>
+    <string name="smartspace_alignment_right">Right</string>
     <string name="smartspace_show_all_items_label">Show every item</string>
     <string name="smartspace_show_all_items_description">Lay out every item you turned on side by side, instead of one at a time with a swipe</string>
     <string name="smartspace_calendar_label">At a Glance calendar customization</string>

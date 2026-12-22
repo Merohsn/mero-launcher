@@ -784,6 +784,13 @@ class PreferenceManager2 @Inject constructor(
         onSet = { reloadHelper.recreate() },
     )
 
+    // Mero Launcher: where the At a Glance block sits - 0 left, 1 middle, 2 right.
+    val smartspaceAlignment = preference(
+        key = intPreferencesKey(name = "smartspace_alignment"),
+        defaultValue = 0,
+        onSet = { reloadHelper.recreate() },
+    )
+
     // Mero Launcher: the At a Glance strip as three stacked lines - time, day, then the weather.
     val smartspaceStackedLayout = preference(
         key = booleanPreferencesKey(name = "smartspace_stacked_layout"),

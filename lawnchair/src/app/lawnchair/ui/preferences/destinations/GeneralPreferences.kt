@@ -52,6 +52,7 @@ import app.lawnchair.ui.preferences.components.notificationServiceEnabled
 import app.lawnchair.ui.preferences.data.liveinfo.liveInformationManager
 import app.lawnchair.ui.preferences.destinations.icons.ThemedIconsState
 import app.lawnchair.ui.preferences.navigation.GeneralAdvancedIcons
+import app.lawnchair.ui.preferences.navigation.GeneralColorScheme
 import app.lawnchair.ui.preferences.navigation.GeneralIconPack
 import app.lawnchair.ui.preferences.navigation.GeneralIconShape
 import app.lawnchair.ui.preferences.navigation.GeneralThemedIcons

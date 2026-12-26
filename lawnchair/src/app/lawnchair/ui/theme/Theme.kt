@@ -42,8 +42,12 @@ import app.lawnchair.preferences.preferenceManager
 import app.lawnchair.preferences2.asState
 import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.theme.ThemeProvider
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import app.lawnchair.theme.toComposeColorScheme
+import androidx.core.graphics.ColorUtils
 import app.lawnchair.ui.preferences.components.ThemeChoice
+import app.lawnchair.ui.preferences.components.colorpreference.colorSchemeByKey
 import app.lawnchair.wallpaper.WallpaperManagerCompat
 import com.android.launcher3.Utilities
 
@@ -96,12 +100,28 @@ fun getColorScheme(darkTheme: Boolean): ColorScheme {
     val preferenceManager2 = preferenceManager2()
     val accentColor by preferenceManager2.accentColor.asState()
     val colorStyle by preferenceManager2.colorStyle.asState()
+    val schemeKey by preferenceManager2.colorScheme.asState()
 
-    val colorScheme = remember(accentColor, colorStyle.style) {
+    val colorScheme = remember(accentColor, colorStyle.style, schemeKey) {
         ThemeProvider.INSTANCE.get(context).colorScheme
     }
 
-    return colorScheme.toComposeColorScheme(isDark = darkTheme)
+    val composed = colorScheme.toComposeColorScheme(isDark = darkTheme)
+    val scheme = colorSchemeByKey(schemeKey) ?: return composed
+
+    // The scheme's own card tint sits on the main card role; the roles either side of it step away
+    // from it by a few percent so cards stay distinguishable from one another.
+    val tint = if (darkTheme) scheme.cardTintDark else scheme.cardTintLight
+    fun step(towards: Int, amount: Float): Color =
+        Color(ColorUtils.blendARGB(tint.toArgb(), towards, amount))
+
+    return composed.copy(
+        surfaceContainerLowest = step(android.graphics.Color.BLACK, 0.06f),
+        surfaceContainerLow = step(android.graphics.Color.BLACK, 0.03f),
+        surfaceContainer = tint,
+        surfaceContainerHigh = step(android.graphics.Color.WHITE, 0.03f),
+        surfaceContainerHighest = step(android.graphics.Color.WHITE, 0.06f),
+    )
 }
 
 private fun getPreviewColorScheme(darkTheme: Boolean) = if (darkTheme) {

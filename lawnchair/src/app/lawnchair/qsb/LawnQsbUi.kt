@@ -35,7 +35,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color as ComposeColor
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
@@ -102,6 +104,7 @@ data class QsbStyle(
     val themed: Boolean,
     val backgroundAlpha: Float,
     @param:ColorInt val backgroundColor: Int,
+    @param:ColorInt val backgroundEndColor: Int? = null,
     @param:ColorInt val strokeColor: Int,
     val strokeWidthPx: Float,
     val cornerRadiusPx: Float,
@@ -155,6 +158,7 @@ fun buildQsbStyle(
     themed: Boolean,
     backgroundAlpha: Int,
     backgroundColor: Int,
+    backgroundEndColor: Int? = null,
     cornerRadius: Float,
     strokeColor: Int?,
     strokeWidth: Float,
@@ -162,6 +166,7 @@ fun buildQsbStyle(
     themed = themed,
     backgroundAlpha = backgroundAlpha / 100f,
     backgroundColor = backgroundColor,
+    backgroundEndColor = backgroundEndColor,
     strokeColor = strokeColor ?: Themes.getColorAccent(context),
     strokeWidthPx = strokeWidth,
     cornerRadiusPx = getHotseatQsbCornerRadius(context, cornerRadius),
@@ -371,7 +376,17 @@ fun LawnQsbUi(
         .fillMaxWidth()
         .semantics { contentDescription = state.contentDescription }
         .clip(shape)
-        .background(ComposeColor(style.backgroundColor).copy(alpha = style.backgroundAlpha), shape)
+        .background(
+            brush = style.backgroundEndColor?.let { end ->
+                Brush.linearGradient(
+                    listOf(
+                        ComposeColor(style.backgroundColor).copy(alpha = style.backgroundAlpha),
+                        ComposeColor(end).copy(alpha = style.backgroundAlpha),
+                    ),
+                )
+            } ?: SolidColor(ComposeColor(style.backgroundColor).copy(alpha = style.backgroundAlpha)),
+            shape = shape,
+        )
         .combinedClickable(
             onClick = actions.onQsbClick,
             onLongClick = actions.onQsbLongClick,

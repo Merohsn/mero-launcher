@@ -38,6 +38,7 @@ import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.lifecycle.lifecycleScope
 import app.lawnchair.launcher
 import app.lawnchair.preferences.PreferenceManager
+import androidx.compose.ui.graphics.toArgb
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.asState
 import app.lawnchair.preferences2.firstCached
@@ -54,6 +55,7 @@ import app.lawnchair.qsb.rememberAllAppsQsbState
 import app.lawnchair.search.LawnchairRecentSuggestionProvider
 import app.lawnchair.search.algorithms.LawnchairSearchAlgorithm
 import app.lawnchair.theme.color.tokens.ColorTokens
+import app.lawnchair.ui.preferences.components.colorpreference.colorSchemeByKey
 import app.lawnchair.ui.theme.LawnchairTheme
 import app.lawnchair.util.ProvideLifecycleState
 import com.android.launcher3.DeviceProfile
@@ -184,11 +186,16 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
                     showLens = lensIntent != null,
                 )
 
-                val backgroundColor = if (supportBlur) {
+                // A colour scheme gives the pill its own gradient; without one the pill keeps its
+                // single colour, exactly as before.
+                val schemeKey by prefs2.colorScheme.asState()
+                val scheme = colorSchemeByKey(schemeKey)
+                val backgroundColor = scheme?.pillStart?.toArgb() ?: if (supportBlur) {
                     ColorTokens.SearchboxHighlightBlur.resolveColor(context)
                 } else {
                     ColorTokens.SearchboxHighlight.resolveColor(context)
                 }
+                val backgroundEndColor = scheme?.pillEnd?.toArgb()
 
                 val backgroundAlpha by animateIntAsState(
                     if (isFocused || !queryEmpty) 0 else 100,
@@ -199,6 +206,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
                     context = context,
                     themed = themedQsb,
                     backgroundColor = backgroundColor,
+                    backgroundEndColor = backgroundEndColor,
                     backgroundAlpha = backgroundAlpha,
                     cornerRadius = 1f,
                     strokeColor = null,

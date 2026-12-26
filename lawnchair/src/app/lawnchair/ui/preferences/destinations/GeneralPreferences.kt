@@ -168,6 +168,10 @@ fun GeneralPreferences(modifier: Modifier = Modifier) {
 
         PreferenceGroup(heading = stringResource(id = R.string.colors)) {
             ThemePreference()
+            NavigationActionPreference(
+                label = stringResource(id = R.string.mero_color_scheme),
+                destination = GeneralColorScheme,
+            )
             ColorPreference(preference = prefs2.accentColor)
             ExpandAndShrink(visible = showColorStyle) {
                 ColorStylePreference(prefs2.colorStyle.getAdapter())

@@ -228,3 +228,8 @@ data class RestoreBackup(val base64Uri: String) : PreferenceRoute
 
 @Serializable
 data class RestoreNovaBackup(val base64Uri: String) : PreferenceRoute
+
+@Serializable
+data object GeneralColorScheme : PreferenceRoute, PreferenceDeepLink {
+    override val deepLink = "$URI/general-colour-scheme"
+}

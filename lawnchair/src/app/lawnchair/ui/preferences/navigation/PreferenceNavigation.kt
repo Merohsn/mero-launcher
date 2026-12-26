@@ -145,6 +145,9 @@ fun PreferenceNavigation(
             val route: GeneralCustomIconShapeCreator = backStackEntry.toRoute()
             CustomIconShapePreference(currentTab = route.selectedId)
         }
+        composable<GeneralColorScheme>(
+            deepLinks = getDeepLink(GeneralColorScheme),
+        ) { ColorSchemePreference() }
 
         composable<HomeScreen>(
             deepLinks = getDeepLink(HomeScreen),

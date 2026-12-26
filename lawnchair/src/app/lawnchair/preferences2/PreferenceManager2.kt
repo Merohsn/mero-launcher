@@ -228,6 +228,15 @@ class PreferenceManager2 @Inject constructor(
         onSet = { reloadHelper.restart() },
     )
 
+    /** Empty means no scheme: the launcher colours itself from the accent exactly as before. */
+    val colorScheme = preference(
+        key = stringPreferencesKey(name = "mero_color_scheme"),
+        defaultValue = "",
+        parse = { it },
+        save = { it },
+        onSet = { reloadHelper.recreate() },
+    )
+
     val strokeColorStyle = preference(
         key = stringPreferencesKey(name = "stroke_color"),
         parse = ColorOption::fromString,

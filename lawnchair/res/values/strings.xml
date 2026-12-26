@@ -1195,4 +1195,6 @@
     <string name="qsb_button_mic_unavailable">Not available with this search provider</string>
     <string name="qsb_button_lens_unavailable">Google Lens is not installed</string>
     <string name="qsb_button_gemini_unavailable">Gemini is not installed and no assistant is set</string>
+    <string name="mero_color_scheme">Colour scheme</string>
+    <string name="mero_color_scheme_none">None (use my accent)</string>
 </resources>

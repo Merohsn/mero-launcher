@@ -437,3 +437,9 @@ val colorSchemes: List<ColorScheme> = listOf(
         cardTintLight = Color(0xFFF1F3F4),
     ),
 )
+
+/** The families in the order the schemes were written, for the picker's sections. */
+val colorSchemeFamilies: List<String> = colorSchemes.map { it.family }.distinct()
+
+/** The scheme with this key, or null when the preference is empty or the key is unknown. */
+fun colorSchemeByKey(key: String): ColorScheme? = colorSchemes.firstOrNull { it.key == key }

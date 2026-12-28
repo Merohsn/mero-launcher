@@ -41,7 +41,6 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.os.Looper;
 import android.util.AttributeSet;
-import android.util.Log;
 import android.util.Property;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
@@ -89,6 +88,7 @@ import com.android.launcher3.model.data.FolderInfo.LabelState;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.WorkspaceItemFactory;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
+import com.android.launcher3.util.SafeCloseable;
 import com.android.launcher3.util.MultiTranslateDelegate;
 import com.android.launcher3.util.Themes;
 import com.android.launcher3.util.Thunk;
@@ -100,14 +100,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 
-import app.lawnchair.folder.FolderCoverMode;
-import app.lawnchair.folder.FolderLongPress;
+import app.lawnchair.gestures.folder.FolderCoverMode;
+import app.lawnchair.gestures.folder.FolderLongPress;
 
 /**
  * An icon that can appear on in the workspace representing an {@link Folder}.
  */
 public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion,
-        DraggableView, Reorderable {
+        DraggableView, Reorderable, app.lawnchair.theme.blur.GlassBackdropContent {
 
     private final MultiTranslateDelegate mTranslateDelegate = new MultiTranslateDelegate(this);
     @Thunk ActivityContext mActivity;
@@ -321,8 +321,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         getFolder().addFolderContent(destInfo);
         // This will animate the first item from it's position as an icon into its
         // position as the first item in the preview
-        mPreviewItemManager.createFirstItemAnimation(false /* reverse */, null)
-                .start();
+        startFirstItemAnimation(false /* reverse */, null);
 
         // This will animate the dragView (srcView) into the new folder
         onDrop(srcInfo, d, dstRect, scaleRelativeToDragLayer, 1,
@@ -331,8 +330,18 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
     public void performDestroyAnimation(Runnable onCompleteRunnable) {
         // This will animate the final item in the preview to be full size.
-        mPreviewItemManager.createFirstItemAnimation(true /* reverse */, onCompleteRunnable)
-                .start();
+        startFirstItemAnimation(true /* reverse */, onCompleteRunnable);
+    }
+
+    // LC-Note: the preview can come back empty (see the b/383526431 log in
+    // FolderGridOrganizer), and createFirstItemAnimation reads its first item. Skip the
+    // animation then instead of crashing, but still run the completion callback.
+    private void startFirstItemAnimation(boolean reverse, Runnable onCompleteRunnable) {
+        if (!mPreviewItemManager.hasPreviewItems()) {
+            if (onCompleteRunnable != null) onCompleteRunnable.run();
+            return;
+        }
+        mPreviewItemManager.createFirstItemAnimation(reverse, onCompleteRunnable).start();
     }
 
     public void onDragExit() {
@@ -697,7 +706,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
             // If we are animating to the accepting state, animate the dot out.
             mDotParams.scale = Math.max(0, mDotScale - mBackground.getAcceptScaleProgress());
             // Lawnchair: in cover mode, badge with the cover app's own notification count --
-            // same as a normal app icon would -- instead of the folder's aggregate plain dot.
+            // same as a normal app icon would -- instead of the folder's aggregate count.
             if (mCoverDrawable != null && mCoverItem != null) {
                 // The cover icon looks like a normal app icon, so its dot uses the same color
                 // source a normal app icon's dot does (see BubbleTextView#setNonPendingIcon),
@@ -708,7 +717,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
                         coverDotInfo == null ? 0 : coverDotInfo.getNotificationCount());
             } else {
                 mDotParams.dotColor = mBackground.getDotColor();
-                mDotRenderer.draw(canvas, mDotParams);
+                mDotRenderer.draw(canvas, mDotParams, mDotInfo.getNotificationCount());
             }
         }
     }
@@ -839,10 +848,13 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     /**
      * Lawnchair: Draws the cover app's icon in place of the folder's grid preview.
      */
-    private void drawCoverIcon(Canvas canvas) {
+    public void drawCoverIcon(Canvas canvas) {
+        if (mCoverDrawable == null) return;
+
         int iconSize = mActivity.getDeviceProfile().iconSizePx;
         int left = (getWidth() - iconSize) / 2;
         int top = getPaddingTop();
+
         mCoverDrawable.setBounds(left, top, left + iconSize, top + iconSize);
         mCoverDrawable.draw(canvas);
     }
@@ -929,6 +941,41 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     @Override
     public void getWorkspaceVisualDragBounds(Rect bounds) {
         getPreviewBounds(bounds);
+    }
+
+    /** LC: The glass background is added live under the drag bitmap (see DragPreviewProvider). */
+    @NonNull
+    @Override
+    public SafeCloseable prepareDrawDragView() {
+        return mBackground.skipGlassBackground();
+    }
+
+    /**
+     * LC: Glass background for the drag view, or null when glass is off for folders. Cover-mode
+     * folders show only their cover app, without a plate, so they get none either.
+     */
+    @Nullable
+    public app.lawnchair.theme.blur.GlassDrawable createGlassDragBackground() {
+        if (mCoverDrawable != null) return null;
+        return mBackground.createGlassDragBackground();
+    }
+
+    /**
+     * LC: What {@link #dispatchDraw} draws on top of the children, with a flat plate instead of
+     * the glass, for glass surfaces such as popups that blur this icon behind them.
+     */
+    @Override
+    public void drawGlassBackdropContent(@NonNull Canvas canvas) {
+        if (!mBackgroundIsVisible) return;
+        if (mCoverDrawable != null) {
+            drawCoverIcon(canvas);
+            return;
+        }
+        if (!mBackground.drawingDelegated()) {
+            mBackground.drawFlatBackground(canvas);
+        }
+        if (mCurrentPreviewItems.isEmpty() && !mAnimating) return;
+        mPreviewItemManager.draw(canvas);
     }
 
     /**

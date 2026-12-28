@@ -148,9 +148,11 @@ import java.util.function.Predicate;
 import app.lawnchair.hotseat.HotseatPagedView;
 import app.lawnchair.gestures.PanToMoveController;
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
+import app.lawnchair.LawnchairApp;
 import app.lawnchair.LawnchairAppKt;
 import app.lawnchair.preferences.PreferenceManager;
 import app.lawnchair.preferences2.PreferenceManager2;
+import app.lawnchair.theme.blur.BlurTokens;
 import app.lawnchair.smartspace.SmartspaceAppWidgetProvider;
 import app.lawnchair.smartspace.SmartspaceViewContainer;
 import app.lawnchair.smartspace.model.LawnchairSmartspace;
@@ -368,6 +370,9 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         mPreferenceManager2 = PreferenceManager2.getInstance(context);
         mPanToMoveController = new PanToMoveController(context, this);
         mPreferenceManger = PreferenceManager.getInstance(context);
+        // LC: Glass & blur grain over the blurred home wallpaper. A view background stays fixed
+        // while the pages scroll, and the workspace sits behind its icons and the dock.
+        setBackground(BlurTokens.homeWallpaperTexture(context));
         mWallpaperOffset = new WallpaperOffsetInterpolator(this);
 
         setHapticFeedbackEnabled(false);
@@ -626,10 +631,13 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     }
 
     public void updateStatusbarClock() {
-        if (mCurrentPage == 0 && PreferenceCacheExtensionsKt.firstCached(mPreferenceManager2.getStatusBarClock())) {
-            LawnchairAppKt.getLawnchairApp(mLauncher).hideClockInStatusBar();
+        LawnchairApp app = LawnchairAppKt.getLawnchairApp(mLauncher);
+        if (app == null) return;
+        if (mCurrentPage == 0 && PreferenceCacheExtensionsKt.firstCached(
+                mPreferenceManager2.getStatusBarClock(), mPreferenceManager2)) {
+            app.hideClockInStatusBar();
         } else {
-            LawnchairAppKt.getLawnchairApp(mLauncher).restoreClockInStatusBar();
+            app.restoreClockInStatusBar();
         }
     }
 

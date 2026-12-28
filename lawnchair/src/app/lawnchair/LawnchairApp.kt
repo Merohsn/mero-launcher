@@ -44,7 +44,6 @@ import androidx.core.content.FileProvider
 import androidx.profileinstaller.ProfileInstaller
 import app.lawnchair.backup.LawnchairBackup
 import app.lawnchair.flowerpot.Flowerpot
-import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.ui.ModalBottomSheetContent
 import app.lawnchair.ui.preferences.destinations.openAppInfo
 import app.lawnchair.util.DecorReattachGuard
@@ -71,6 +70,10 @@ class LawnchairApp : LauncherApplication() {
     val isVibrateOnIconAnimation: Boolean by unsafeLazy { getSystemUiBoolean("config_vibrateOnIconAnimation", false) }
 
     override fun onCreate() {
+        // A restored backup is moved into place before super.onCreate() starts loading the
+        // launcher's settings and databases (see LawnchairBackup.restore).
+        val isMainProcess = isMainProcess()
+        if (isMainProcess) LawnchairBackup.applyPendingRestore(this)
         super.onCreate()
         instance = this
         QuickStepContract.sRecentsDisabled = !recentsEnabled
@@ -79,6 +82,15 @@ class LawnchairApp : LauncherApplication() {
         // Framework crash workaround on Android 15 and below, see DecorReattachGuard.
         DecorReattachGuard.install(this)
         scheduleBaselineProfileInstall()
+        if (isMainProcess) LawnchairBackup.finishPendingRestore(this)
+    }
+
+    private fun isMainProcess(): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        Application.getProcessName() == packageName
+    } else {
+        // API 26–27 has no Application.getProcessName().
+        getSystemService(ActivityManager::class.java)?.runningAppProcesses
+            ?.any { it.pid == Process.myPid() && it.processName == packageName } == true
     }
 
     /**
@@ -88,14 +100,7 @@ class LawnchairApp : LauncherApplication() {
      * seconds after start, on a background thread. It is a no-op once written for this install.
      */
     private fun scheduleBaselineProfileInstall() {
-        val isMainProcess = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            Application.getProcessName() == packageName
-        } else {
-            // API 26–27 has no Application.getProcessName().
-            getSystemService(ActivityManager::class.java)?.runningAppProcesses
-                ?.any { it.pid == Process.myPid() && it.processName == packageName } == true
-        }
-        if (!isMainProcess) return
+        if (!isMainProcess()) return
         Executors.ORDERED_BG_EXECUTOR.handler.postDelayed(
             {
                 try {
@@ -123,7 +128,7 @@ class LawnchairApp : LauncherApplication() {
     }
 
     fun hideClockInStatusBar() {
-        if (!isRecentsEnabled) return
+        if (!recentsEnabled) return
         try {
             val currentBlacklist = Settings.Secure.getString(contentResolver, "icon_blacklist") ?: ""
             val newBlacklist = if (currentBlacklist.contains("clock")) {
@@ -138,7 +143,7 @@ class LawnchairApp : LauncherApplication() {
     }
 
     fun restoreClockInStatusBar() {
-        if (!isRecentsEnabled) return
+        if (!recentsEnabled) return
         try {
             val currentBlacklist = Settings.Secure.getString(contentResolver, "icon_blacklist") ?: ""
             val newBlacklist = currentBlacklist.split(",").filter { it != "clock" }.joinToString(",")
@@ -155,43 +160,16 @@ class LawnchairApp : LauncherApplication() {
         }
     }
 
-    fun renameRestoredDb(dbName: String) {
-        val restoredDbFile = getDatabasePath(LawnchairBackup.RESTORED_DB_FILE_NAME)
-        if (!restoredDbFile.exists()) return
-        val dbFile = getDatabasePath(dbName)
-        restoredDbFile.renameTo(dbFile)
-    }
-
-    fun migrateDbName(dbName: String) {
-        val dbFile = getDatabasePath(dbName)
-        if (dbFile.exists()) return
-        val prefs = PreferenceManager.INSTANCE.get(this)
-        val dbJournalFile = getJournalFile(dbFile)
-        val oldDbSlot = prefs.sp.getString("pref_currentDbSlot", "a")
-        val oldDbName = if (oldDbSlot == "a") "launcher.db" else "launcher.db_b"
-        val oldDbFile = getDatabasePath(oldDbName)
-        val oldDbJournalFile = getJournalFile(oldDbFile)
-        if (oldDbFile.exists()) {
-            oldDbFile.copyTo(dbFile)
-            oldDbJournalFile.copyTo(dbJournalFile)
-            oldDbFile.delete()
-            oldDbJournalFile.delete()
-        }
-    }
-
-    fun cleanUpDatabases() {
-        val idp = InvariantDeviceProfile.INSTANCE.get(this)
-        val dbName = idp.dbFile
-        val dbFile = getDatabasePath(dbName)
+    fun cleanUpDatabases(openDbName: String?) {
+        if (openDbName.isNullOrEmpty() || openDbName != InvariantDeviceProfile.INSTANCE.get(this).dbFile) return
+        val dbFile = getDatabasePath(openDbName)
         dbFile?.parentFile?.listFiles()?.forEach { file ->
             val name = file.name
-            if (name.startsWith("launcher") && !name.startsWith(dbName)) {
+            if (name.startsWith("launcher") && !name.startsWith(openDbName)) {
                 file.delete()
             }
         }
     }
-
-    private fun getJournalFile(file: File): File = File(file.parentFile, "${file.name}-journal")
 
     private fun getSystemUiBoolean(resName: String, fallback: Boolean): Boolean {
         val systemUiPackage = "com.android.systemui"
@@ -294,7 +272,8 @@ class LawnchairApp : LauncherApplication() {
         @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
         fun Launcher.showQuickstepWarningIfNecessary() {
             val launcher = this
-            if (!lawnchairApp.isRecentsComponent || isRecentsEnabled) return
+            val app = lawnchairApp ?: return
+            if (!app.isRecentsComponent || app.recentsEnabled) return
             ComposeBottomSheet.show(this) {
                 ModalBottomSheetContent(
                     title = { Text(text = stringResource(id = R.string.quickstep_incompatible)) },
@@ -334,4 +313,4 @@ class LawnchairApp : LauncherApplication() {
     }
 }
 
-val Context.lawnchairApp get() = applicationContext as LawnchairApp
+val Context.lawnchairApp: LawnchairApp? get() = applicationContext as? LawnchairApp

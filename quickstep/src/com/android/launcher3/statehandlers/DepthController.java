@@ -45,6 +45,8 @@ import java.io.PrintWriter;
 import java.util.function.Consumer;
 
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
+import app.lawnchair.theme.blur.BlurTokens;
+import app.lawnchair.theme.blur.HomeBackdrop;
 import app.lawnchair.compat.LawnchairQuickstepCompat;
 import app.lawnchair.preferences2.PreferenceManager2;
 
@@ -230,12 +232,28 @@ public class DepthController extends BaseDepthControllerImpl implements StateHan
     @Override
     protected void applyDepthAndBlur() {
         try {
-            if (LawnchairQuickstepCompat.ATLEAST_R && mEnableDepth) {
+            // LC: The wallpaper zoom, the blur behind the drawer and the Glass & blur home
+            // wallpaper each work without the others; the base applies only what is on.
+            if (LawnchairQuickstepCompat.ATLEAST_R
+                    && (mEnableDepth || hasHomeWallpaperBlur() || getDepthBlurRadiusPx() > 0)) {
                 ensureDependencies();
                 super.applyDepthAndBlur();
-            } else if (mLauncher.getStateManager().getState() == LauncherState.NORMAL
-                    && !mLauncher.getStateManager().isInTransition()) {
-                clearWorkspaceRenderEffects();
+            } else {
+                // LC: Glass surfaces still need to hear when battery saver turns window blur
+                // off; the listener is set up here.
+                if (LawnchairQuickstepCompat.ATLEAST_R && (HomeBackdrop.current() != null
+                        || BlurTokens.isGlassEnabled(mLauncher))) {
+                    ensureDependencies();
+                }
+                // LC: API 29 skips the base path; the cached backdrop still follows the depth.
+                if (!LawnchairQuickstepCompat.ATLEAST_R && getDepthBlurRadiusPx() > 0
+                        && HomeBackdrop.current() != null) {
+                    applyBackdropDepthOnly();
+                }
+                if (mLauncher.getStateManager().getState() == LauncherState.NORMAL
+                        && !mLauncher.getStateManager().isInTransition()) {
+                    clearWorkspaceRenderEffects();
+                }
             }
         } catch (Throwable t) {
             // LC-Ignored
@@ -247,6 +265,11 @@ public class DepthController extends BaseDepthControllerImpl implements StateHan
                 }
             }
         }
+    }
+
+    @Override
+    protected boolean isDepthEffectEnabled() {
+        return mEnableDepth;
     }
 
     @Override

@@ -77,6 +77,11 @@ data object Folders : PreferenceRootRoute, PreferenceDeepLink {
 }
 
 @Serializable
+data object GlassBlur : PreferenceRootRoute, PreferenceDeepLink {
+    override val deepLink = "$URI/glass-blur"
+}
+
+@Serializable
 data object Quickstep : PreferenceRootRoute, PreferenceDeepLink {
     override val deepLink = "$URI/quickstep"
 }

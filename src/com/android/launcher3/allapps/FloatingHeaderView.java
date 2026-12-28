@@ -405,11 +405,10 @@ public class FloatingHeaderView extends LinearLayout implements
 
     protected void applyVerticalMove() {
         resolvePinnedRow();
-        int maxTranslation = mMaxTranslation - mCurrentRV.getSavedScrollPosition();
         int uncappedTranslationY = mTranslationY;
         // Mero Launcher: the header only ever moves up. A positive offset used to be reachable
         // from the collapsed state, and it pushed the suggested-apps row down by its own height.
-        mTranslationY = Math.min(0, Math.max(mTranslationY, -maxTranslation));
+        mTranslationY = Math.min(0, Math.max(mTranslationY, -mMaxTranslation));
 
         if (mFloatingRowsCollapsed || uncappedTranslationY < mTranslationY - getPaddingTop()) {
             // we hide it completely if already capped (for opening search anim)
@@ -487,24 +486,36 @@ public class FloatingHeaderView extends LinearLayout implements
         if (mAnimator.isStarted()) {
             mAnimator.cancel();
         }
+        boolean rememberPosition = PreferenceCacheExtensionsKt.firstCached(pref2.getRememberPosition());
+        int targetTranslationY = 0;
+        if (rememberPosition && mCurrentRV != null) {
+            int currentScroll = mCurrentRV.computeVerticalScrollOffset();
+            if (currentScroll > 0) {
+                targetTranslationY = Math.max(-currentScroll, -mMaxTranslation);
+            }
+        }
         if (animate) {
-            mAnimator.setIntValues(mTranslationY, 0);
+            mAnimator.setIntValues(mTranslationY, targetTranslationY);
             mAnimator.addUpdateListener(this);
             mAnimator.setDuration(150);
             mAnimator.start();
         } else {
-            mTranslationY = 0;
+            mTranslationY = targetTranslationY;
             applyVerticalMove();
         }
-        mHeaderCollapsed = false;
+        mHeaderCollapsed = targetTranslationY <= -mMaxTranslation && mMaxTranslation > 0;
         mSnappedScrolledY = -mMaxTranslation;
-        if (!PreferenceCacheExtensionsKt.firstCached(pref2.getRememberPosition())) {
+        if (!rememberPosition && mCurrentRV != null) {
             mCurrentRV.scrollToTop();
         }
     }
 
     public boolean isExpanded() {
         return !mHeaderCollapsed;
+    }
+
+    int getCurrentRVScrollOffset() {
+        return mCurrentRV != null ? mCurrentRV.computeVerticalScrollOffset() : 0;
     }
 
     /** Returns true if personal/work tabs are currently in use. */
@@ -535,6 +546,9 @@ public class FloatingHeaderView extends LinearLayout implements
     public void onAnimationUpdate(ValueAnimator animation) {
         mTranslationY = (Integer) animation.getAnimatedValue();
         applyVerticalMove();
+        if (getParent() instanceof ActivityAllAppsContainerView<?> parent) {
+            parent.invalidateHeader();
+        }
     }
 
     @Override
@@ -575,10 +589,10 @@ public class FloatingHeaderView extends LinearLayout implements
     @Override
     public void setInsets(Rect insets) {
         var dp =  ActivityContext.lookupContext(getContext()).getDeviceProfile();
-        int leftRightPadding = dp.allAppsPadding.left + dp.allAppsPadding.right;
+        // LC-Note: same side padding as the apps list, so the rows line up with it.
         // Mero Launcher: the header rows, suggested apps included, keep clear of the alphabet rail.
-        setPadding(leftRightPadding, getPaddingTop(),
-                leftRightPadding + LawnchairUtilsKt.alphabetRailInsetPx(getContext()),
+        setPadding(dp.allAppsPadding.left, getPaddingTop(),
+                dp.allAppsPadding.right + LawnchairUtilsKt.alphabetRailInsetPx(getContext()),
                 getPaddingBottom());
     }
 

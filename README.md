@@ -17,7 +17,7 @@
 
 Lawnchair is a free, open-source home app for Android. Taking Launcher3—Android’s default home app—as a starting point, it ports Pixel Launcher features and introduces rich customization options.
 
-This branch houses the codebase of Lawnchair 16, which is currently in development and is based on Launcher3 from Android 16. For Lawnchair 9 to 15, see the branches with the `9-` to `15-` prefixes, respectively.
+This branch houses the codebase of Lawnchair 16, which is currently in beta and is based on Launcher3 from Android 16. For Lawnchair 9 to 15, see the branches with the `9-` to `15-` prefixes, respectively.
 
 ## Features
 
@@ -96,7 +96,7 @@ A huge thank you to our Core Backers ($5+):
 ## Contribute
 
 > [!IMPORTANT]
-> Reviews of PRs will resume in January.
+> Reviews of PRs will resume in January, except for trivial changes and minor bug fixes.
 
 Visit the [Lawnchair contributing guidelines](CONTRIBUTING.md) for information and tips on contributing to Lawnchair.
 
